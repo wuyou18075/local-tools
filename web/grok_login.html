@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Grok 重新登录</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);overflow:hidden}
+    .wrap{height:100vh;display:flex;flex-direction:column;padding:8px 10px;gap:8px;min-height:0}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{margin:0;font-size:16px}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+    .dot.off{background:var(--fail)}
+    .nav a{color:var(--text);text-decoration:none;border:1px solid var(--border);padding:5px 10px;border-radius:999px;font-size:12px;margin-left:4px}
+    .nav a:hover,.nav a.on{background:var(--panel-2)}
+    .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .btn{appearance:none;border:0;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .btn.g{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn.ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:var(--ok)}
+    .btn.d{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:var(--fail)}
+    .btn.sm{padding:4px 8px;font-size:11px}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .status{font-size:12px;color:var(--muted)}
+    .grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,.85fr) minmax(360px,1.2fr);gap:10px}
+    @media(max-width:980px){body{overflow:auto}.wrap{height:auto;min-height:100vh}.grid{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+    .card-hd{padding:8px 12px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .card-bd{padding:10px 12px;flex:1;min-height:0;overflow:auto}
+    label{display:block;color:var(--muted);font-size:11px;margin:0 0 4px}
+    input,textarea,select{width:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);padding:7px 9px;font:12px var(--mono)}
+    textarea{min-height:140px;resize:vertical}
+    .tip{color:var(--muted);font-size:12px;line-height:1.55;margin:6px 0}
+    .list{display:flex;flex-direction:column;gap:6px}
+    .row{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--panel-2)}
+    .row.exp{border-color:rgba(239,68,68,.45)}
+    .row.ok{border-color:rgba(34,197,94,.4)}
+    .name{font-weight:700;font-size:13px}
+    .meta{margin-top:4px;display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font:11px var(--mono)}
+    .msg{margin-top:4px;font-size:12px;color:var(--warn);word-break:break-all}
+    .acts{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+    .st{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border);margin-left:6px}
+    .st.pass{color:var(--ok);border-color:rgba(34,197,94,.4)}
+    .st.fail{color:var(--fail);border-color:rgba(239,68,68,.4)}
+    .st.warn{color:var(--warn);border-color:rgba(245,158,11,.4)}
+    .pill{display:inline-flex;gap:6px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;font-size:12px;color:var(--muted)}
+    .pill b{color:var(--text)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Grok 重新登录</h1>
+        <div class="badge"><span class="dot off" id="serverDot"></span><span id="serverText">检测…</span></div>
+        <div class="pill">账号 <b id="cnt">0</b></div>
+      </div>
+      <div class="nav">
+        <a href="/pool">账户池</a>
+        <a href="/">测活台</a>
+        <a class="on" href="/grok-login">Grok 登录</a>
+        <a href="/claude-desktop">Claude Desktop</a>
+        <a href="http://127.0.0.1:8760/">工具箱</a>
+      </div>
+    </header>
+
+    <div class="bar">
+      <button class="btn" id="btnRefresh" type="button">刷新账号</button>
+      <button class="btn g" id="btnParseSel" type="button">解析勾选</button>
+      <button class="btn ok" id="btnReloginSel" type="button">登录勾选</button>
+      <button class="btn g" id="btnReloginExpired" type="button">登录已过期</button>
+      <button class="btn d" id="btnDeleteSel" type="button">删除勾选</button>
+      <span class="status" id="actionStatus">解析 / 登录 / 删除 均针对右侧列表数据（勾选）</span>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-hd"><span>导入到列表</span></div>
+        <div class="card-bd">
+          <div class="tip">
+            错误 <code>401 Invalid or expired credentials</code> 多为 access_token 过期。
+            <b>解析 / 登录 / 删除</b> 都只操作右侧列表（需勾选）。左侧仅负责把号池/JSON <b>导入列表</b>。
+          </div>
+          <label>号池目录（默认项目/号池）</label>
+          <div style="display:flex;gap:6px;margin-bottom:8px">
+            <input id="dir" placeholder="号池目录路径（留空用默认）" />
+            <button class="btn g" id="btnScan" type="button">导入目录</button>
+          </div>
+          <label>粘贴账号 JSON（导入到列表，不自动登录）</label>
+          <textarea id="paste" placeholder='{"type":"xai","email":"...","access_token":"...","refresh_token":"...","token_endpoint":"https://auth.x.ai/oauth2/token","base_url":"https://cli-chat-proxy.grok.com/v1"}'></textarea>
+          <div class="acts">
+            <button class="btn g" id="btnParse" type="button">导入到列表</button>
+          </div>
+          <div class="tip">
+            列表操作：勾选后点顶部「解析勾选 / 登录勾选 / 删除勾选」。
+            登录成功会写回源文件、账户池、活跃库。
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <span>Grok 账号列表</span>
+          <label style="font-weight:400;color:var(--muted);font-size:12px"><input type="checkbox" id="chkAll" /> 全选</label>
+        </div>
+        <div class="card-bd">
+          <div class="list" id="list"><div class="tip">加载中…</div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="/shared/utils.js"></script>
+  <script src="grok_login.js"></script>
+</body>
+</html>

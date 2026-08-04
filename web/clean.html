@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>数据清洗 · 粘贴 → 标准格式</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;font-family:var(--sans);color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 55%),
+        radial-gradient(900px 500px at 100% 0%,color-mix(in srgb,var(--accent-2) 18%,transparent),transparent 50%),
+        var(--bg);
+      overflow:hidden;
+    }
+    .wrap{
+      height:100vh;max-width:none;margin:0;
+      padding:8px 10px 6px;
+      display:flex;flex-direction:column;gap:8px;min-height:0;
+    }
+    header{
+      display:flex;justify-content:space-between;align-items:center;
+      gap:10px 14px;flex-wrap:wrap;flex:0 0 auto;padding:4px 2px;
+    }
+    .brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{margin:0;font-size:16px;line-height:1.2;white-space:nowrap}
+    .sub{color:var(--muted);font-size:12px;line-height:1.4}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.03);color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+    .dot.off{background:var(--fail);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+    .nav-links{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .nav-links a{
+      color:var(--text);text-decoration:none;border:1px solid var(--border);
+      padding:5px 10px;border-radius:999px;font-size:12px;opacity:.9
+    }
+    .nav-links a:hover{background:var(--panel-2)}
+    .stage{
+      flex:1 1 auto;min-height:0;display:grid;
+      grid-template-columns:1fr 1fr;gap:10px
+    }
+    @media(max-width:900px){
+      body{overflow:auto}
+      .wrap{height:auto;min-height:100vh}
+      .stage{grid-template-columns:1fr;min-height:60vh}
+    }
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%),var(--panel);
+      border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);
+      overflow:hidden;display:flex;flex-direction:column;min-height:0
+    }
+    .card-hd{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      padding:8px 12px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.08);flex:0 0 auto
+    }
+    .card-hd h2{margin:0;font-size:13px}
+    .card-bd{padding:10px 12px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+    textarea,input,select{
+      width:100%;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);
+      color:var(--text);padding:9px 10px;font-family:var(--mono);font-size:12.5px;outline:none
+    }
+    #input{flex:1 1 auto;min-height:160px;resize:none;line-height:1.55}
+    #cleanTableWrap{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+    textarea:focus,input:focus,select:focus{
+      border-color:color-mix(in srgb,var(--accent) 70%,var(--border));
+      box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)
+    }
+    textarea::placeholder{color:var(--muted);opacity:.75}
+    .toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;flex:0 0 auto}
+    .opts-bar{
+      display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;
+      margin-top:8px;padding:6px 2px;flex:0 0 auto;color:var(--muted);font-size:12px
+    }
+    .opts-bar .opt{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+    .opts-bar input{width:auto;margin:0;accent-color:var(--accent)}
+    .btn{appearance:none;border:0;border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:600;cursor:pointer;color:#fff}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));min-width:100px}
+    .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn-ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:#16a34a}
+    html[data-theme="midnight"] .btn-ok,html:not([data-theme]) .btn-ok{color:#86efac}
+    .preview-box{border:1px solid var(--border);background:var(--panel-2);border-radius:10px;padding:10px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.5;color:var(--text);white-space:pre-wrap;word-break:break-all;flex:1}
+    .preview-box.empty{color:var(--muted)}
+    .clean-table{width:100%;border-collapse:collapse;font-size:12px}
+    .clean-table th{text-align:left;color:var(--muted);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel-2);z-index:1}
+    .clean-table td{padding:3px 4px;border-bottom:1px solid color-mix(in srgb,var(--border) 70%,transparent);vertical-align:middle}
+    .clean-table input,.clean-table select{
+      width:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel);
+      color:var(--text);padding:6px 8px;font-family:var(--mono);font-size:12px;outline:none;
+    }
+    .clean-table .col-idx{width:30px;color:var(--muted);text-align:center}
+    .clean-table .col-url{width:46%}
+    .clean-table .col-key{width:34%}
+    .clean-table .col-act{width:40px;text-align:center}
+    .clean-table .del-btn{
+      border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.12);color:#e11d48;
+      border-radius:8px;padding:4px 7px;cursor:pointer;font-size:12px;
+    }
+    .clean-scroll{flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);padding:6px}
+    .orphan-note{margin-top:6px;color:#d97706;font-size:11px;line-height:1.45;font-family:var(--mono);white-space:pre-wrap;flex:0 0 auto}
+    .dirty-flag{display:none;margin:0 0 6px;padding:5px 8px;border-radius:8px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#d97706;font-size:11.5px;flex:0 0 auto}
+    .dirty-flag.show{display:block}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand-row">
+        <h1>数据清洗</h1>
+        <div class="badge">
+          <span class="dot off" id="serverDot"></span>
+          <span id="serverText">检测…</span>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="/upstream-cache">上游缓存</a>
+        <a href="/upstream-route">上游路由</a>
+        <a href="/">测活台</a>
+        <a href="/pool">账户池</a>
+        <a href="/store">入库库</a>
+        <a href="/db">库管理</a>
+        <a href="http://127.0.0.1:8760/">工具箱</a>
+      </div>
+    </header>
+
+    <div class="stage">
+      <section class="card">
+        <div class="card-hd">
+          <h2>粘贴</h2>
+          <span class="sub" id="rawCount">0 行</span>
+        </div>
+        <div class="card-bd">
+          <textarea id="input" placeholder="粘贴地址 + Key（支持乱格式 / Base64）"></textarea>
+          <div class="opts-bar" id="cleanOpts">
+            <label class="opt" title="识别并解码 Base64 后再清洗">
+              <input type="checkbox" id="optAutoB64" checked /> 自动转 Base64
+            </label>
+            <label class="opt" title="左侧粘贴区一改，右侧标准表自动刷新">
+              <input type="checkbox" id="optLiveRefresh" checked /> 实时刷新
+            </label>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-ok" id="btnParse" type="button">清洗 → 标准表</button>
+            <button class="btn btn-ghost" id="btnFillDemo" type="button">示例</button>
+            <button class="btn btn-ghost" id="btnClear" type="button">清空</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <h2>标准格式</h2>
+          <span class="sub" id="parsedCount">0 个</span>
+        </div>
+        <div class="card-bd">
+          <div id="cleanTableWrap">
+            <div class="preview-box empty" id="preview">清洗后显示地址 + Key</div>
+          </div>
+          <div class="toolbar" style="margin-top:6px">
+            <button class="btn btn-ok" id="btnReparse" type="button">从粘贴重洗</button>
+            <button class="btn btn-ghost" id="btnAddRow" type="button">+ 行</button>
+            <button class="btn btn-ghost" id="btnCopyClean" type="button">复制</button>
+            <button class="btn btn-ok" id="btnToCache" type="button">存入上游缓存</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/shared/utils.js"></script>
+  <script src="/shared/clean_core.js"></script>
+  <script src="clean.js"></script>
+</body>
+</html>

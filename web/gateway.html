@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>本地网关 · Claude Code</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    :root {
+      --bg:#0b1020; --panel:#121a2f; --panel-2:#18233d; --border:#2a3757;
+      --text:#e8eefc; --muted:#93a0bf; --accent:#5b8cff; --accent-2:#7c5cff;
+      --ok:#22c55e; --ok-bg:rgba(34,197,94,.12); --fail:#ef4444; --fail-bg:rgba(239,68,68,.12);
+      --warn:#f59e0b; --shadow:0 18px 50px rgba(0,0,0,.35); --radius:16px;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:var(--sans);color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%,rgba(91,140,255,.22),transparent 55%),
+        radial-gradient(900px 500px at 100% 0%,rgba(124,92,255,.18),transparent 50%),
+        var(--bg);
+      min-height:100vh;
+    }
+    .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+    header{display:flex;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+    h1{margin:0 0 6px;font-size:24px}
+    .sub{color:var(--muted);font-size:13px;line-height:1.5}
+    a.link{color:#b7ccff;text-decoration:none;border:1px solid var(--border);padding:8px 12px;border-radius:999px;font-size:12px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%),var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+    .card-hd{padding:12px 14px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.12);font-weight:600}
+    .card-bd{padding:14px}
+    label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+    input,select{width:100%;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);color:var(--text);padding:10px 12px;font-family:var(--mono);font-size:13px;outline:none}
+    .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    @media(max-width:800px){.row{grid-template-columns:1fr}}
+    .btn{appearance:none;border:0;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;margin-right:8px;margin-top:10px}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn-ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:#86efac}
+    pre{
+      background:#0f1730;border:1px solid var(--border);border-radius:12px;padding:12px;
+      overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.5;color:#c7d2ee;white-space:pre-wrap
+    }
+    .list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
+    .item{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+    .item .meta{flex:1;min-width:0}
+    .item .t{font-weight:600;word-break:break-all;font-size:13px}
+    .item .m{color:var(--muted);font-size:11px;font-family:var(--mono);margin-top:4px}
+    .pill{font-size:11px;border-radius:999px;padding:3px 8px;background:rgba(148,163,184,.12);color:#94a3b8}
+    .pill.on{background:var(--ok-bg);color:var(--ok)}
+    .tip{color:var(--muted);font-size:12px;line-height:1.6;margin-top:8px}
+    code{font-family:var(--mono);background:rgba(255,255,255,.06);padding:1px 6px;border-radius:6px;color:#c9d6ff}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>本地网关（Claude Code）</h1>
+        <div class="sub">勾选活跃库线路 → 本机 <code>/v1/messages</code> 自动转发 → Claude Code 只用本地地址和本地 Key</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="link" href="/" target="_blank">测活台</a>
+        <a class="link" href="/pool" target="_blank">账户池</a>
+        <a class="link" href="/store" target="_blank">入库库</a>
+        <a class="link" href="/db" target="_blank">库管理</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-hd">网关设置</div>
+      <div class="card-bd">
+        <div class="row">
+          <div>
+            <label>本地 Key（Claude Code 填这个）</label>
+            <input id="localKey" value="sk-local-proxy" />
+          </div>
+          <div>
+            <label>选线策略</label>
+            <select id="strategy">
+              <option value="latency">延迟优先</option>
+              <option value="round_robin">轮询</option>
+            </select>
+          </div>
+          <div>
+            <label>上游超时（秒）</label>
+            <input id="timeout" type="number" min="10" max="300" value="120" />
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btnSave">保存设置</button>
+        <button class="btn btn-ok" id="btnEnableSelected">启用勾选线路</button>
+        <button class="btn btn-ghost" id="btnEnableAll">启用全部活跃库</button>
+        <button class="btn btn-ghost" id="btnRefresh">刷新</button>
+        <div class="tip" id="status">加载中…</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">同步到 CC Switch（推荐，风险更低）</div>
+      <div class="card-bd">
+        <div class="tip" id="ccStatus">检测 CC Switch…</div>
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label>同步范围</label>
+            <select id="ccScope">
+              <option value="selected">仅勾选线路</option>
+              <option value="enabled" selected>当前网关启用线路</option>
+              <option value="all_active">全部活跃库</option>
+            </select>
+          </div>
+          <div>
+            <label>同步后设为当前</label>
+            <select id="ccSetCurrent">
+              <option value="">不切换当前（安全）</option>
+            </select>
+          </div>
+          <div>
+            <label>其它</label>
+            <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--text)">
+              <input id="ccRemoveMissing" type="checkbox" /> 删除旧的 api-live 同步项
+            </label>
+          </div>
+        </div>
+        <button class="btn btn-ok" id="btnSyncCc">同步到 CC Switch</button>
+        <button class="btn btn-ghost" id="btnRemoveCc">清理 api-live 同步项</button>
+        <div class="tip">
+          会写入 <code>~/.cc-switch/cc-switch.db</code> 的 <code>providers</code>（app_type=claude），
+          并自动备份数据库。本地网关功能仍保留，互不影响。
+        </div>
+        <pre id="ccResult" style="display:none"></pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">Claude Code 直连本地网关（可选，有风险）</div>
+      <div class="card-bd">
+        <pre id="ccConfig">加载中…</pre>
+        <button class="btn btn-ghost" id="btnCopyEnv">复制环境变量</button>
+        <button class="btn btn-ghost" id="btnCopySettings">复制 settings 片段</button>
+        <div class="tip">
+          Windows PowerShell 示例会生成在上方。Claude Code 走 Anthropic Messages：
+          <code>ANTHROPIC_BASE_URL=http://127.0.0.1:8765</code>，
+          <code>ANTHROPIC_API_KEY=本地Key</code>。
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">活跃库线路（勾选后点「启用勾选线路」才进网关）</div>
+      <div class="card-bd">
+        <div class="tip" style="margin-top:0;margin-bottom:10px">
+          说明：若「启用 ID 列表」为空，则默认使用所有 <code>gateway_enabled=1</code> 的活跃库线路。
+          点「启用勾选」会把选中 ID 写入网关白名单。
+        </div>
+        <div class="list" id="list"><div class="tip">加载中…</div></div>
+      </div>
+    </section>
+  </div>
+  <script src="/shared/utils.js"></script>
+  <script src="gateway.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "checked_at": "2026-07-17T03:51:54",
+    "workers": 8,
+    "timeout": 15.0,
+    "config": "apis.json"
+  },
+  "results": [
+    {
+      "name": "GitHub API",
+      "url": "https://api.github.com",
+      "method": "GET",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 321.4,
+      "error": null,
+      "message": "OK",
+      "optional": false,
+      "tags": [
+        "public",
+        "scm"
+      ],
+      "response_preview": "{\"current_user_url\":\"https://api.github.com/user\",\"current_user_authorizations_html_url\":\"https://github.com/settings/connections/applications{/client_id}\",\"authorizations_url\":\"https://api.github.com",
+      "checked_at": "2026-07-16T19:51:53.413306+00:00"
+    },
+    {
+      "name": "httpbin GET",
+      "url": "https://httpbin.org/get?ping=1",
+      "method": "GET",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 1082.7,
+      "error": null,
+      "message": "OK",
+      "optional": false,
+      "tags": [
+        "public",
+        "demo"
+      ],
+      "response_preview": "{   \"args\": {     \"ping\": \"1\"   },    \"headers\": {     \"Accept-Encoding\": \"identity\",      \"Host\": \"httpbin.org\",      \"User-Agent\": \"api-health-check/1.0\",      \"X-Amzn-Trace-Id\": \"Root=1-6a59365b-19",
+      "checked_at": "2026-07-16T19:51:53.414094+00:00"
+    },
+    {
+      "name": "httpbin POST",
+      "url": "https://httpbin.org/post",
+      "method": "POST",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 1082.5,
+      "error": null,
+      "message": "OK",
+      "optional": false,
+      "tags": [
+        "public",
+        "demo"
+      ],
+      "response_preview": "{   \"args\": {},    \"data\": \"{\\\"hello\\\": \\\"world\\\"}\",    \"files\": {},    \"form\": {},    \"headers\": {     \"Accept-Encoding\": \"identity\",      \"Content-Length\": \"18\",      \"Content-Type\": \"application/js",
+      "checked_at": "2026-07-16T19:51:53.414722+00:00"
+    },
+    {
+      "name": "Cloudflare Trace",
+      "url": "https://www.cloudflare.com/cdn-cgi/trace",
+      "method": "GET",
+      "ok": true,
+      "status_code": 200,
+      "latency_ms": 244.7,
+      "error": null,
+      "message": "OK",
+      "optional": false,
+      "tags": [
+        "public",
+        "cdn"
+      ],
+      "response_preview": "fl=582f151 h=www.cloudflare.com ip=95.40.136.205 ts=1784231515.000 visit_scheme=https uag=api-health-check/1.0 colo=HKG sliver=none http=http/1.1 loc=HK tls=TLSv1.3 sni=plaintext warp=off gateway=off",
+      "checked_at": "2026-07-16T19:51:53.415389+00:00"
+    }
+  ],
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "optional_failed": 0
+  }
+}

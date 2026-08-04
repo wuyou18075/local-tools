@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>L站免登录下载</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);overflow:hidden}
+    .wrap{height:100vh;display:flex;flex-direction:column;padding:8px 10px;gap:8px;min-height:0}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+    .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{margin:0;font-size:16px}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+    .dot.off{background:var(--fail)}
+    .nav a{color:var(--text);text-decoration:none;border:1px solid var(--border);padding:5px 10px;border-radius:999px;font-size:12px;margin-left:4px}
+    .nav a:hover,.nav a.on{background:var(--panel-2)}
+    .main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.1fr);gap:10px}
+    @media(max-width:900px){body{overflow:auto}.wrap{height:auto;min-height:100vh}.main{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+    .card-hd{padding:8px 12px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .card-bd{padding:12px;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+    label{display:block;color:var(--muted);font-size:11px;margin:0 0 4px}
+    input,textarea,select{width:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);padding:8px 10px;font:12px var(--mono)}
+    textarea{min-height:160px;resize:vertical;line-height:1.5}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .btn{appearance:none;border:0;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .btn.g{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn.ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:var(--ok)}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .tip{color:var(--muted);font-size:12px;line-height:1.55;margin:0}
+    .status{font-size:12px;color:var(--muted)}
+    .result{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--panel-2)}
+    .result.err{border-color:rgba(239,68,68,.4)}
+    .result.ok{border-color:rgba(34,197,94,.35)}
+    .result .k{color:var(--muted);font-size:11px;margin-bottom:2px}
+    .result .v{font:12px var(--mono);word-break:break-all;line-height:1.5}
+    .result a{color:var(--accent);text-decoration:none;word-break:break-all}
+    .result a:hover{text-decoration:underline}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>L站免登录下载</h1>
+        <div class="badge"><span class="dot off" id="serverDot"></span><span id="serverText">检测…</span></div>
+      </div>
+      <div class="nav">
+        <a href="/">测活台</a>
+        <a href="/l-download" class="on">L站免登录下载</a>
+        <a href="/nodeloc">nodeloc免登录</a>
+        <a href="http://127.0.0.1:8760/">工具箱</a>
+      </div>
+    </header>
+
+    <div class="main">
+      <section class="card">
+        <div class="card-hd">
+          <span>输入</span>
+          <span class="status" id="actionStatus">Base62 → SHA1 → CDN 直链</span>
+        </div>
+        <div class="card-bd">
+          <p class="tip">
+            L站（linux.do）附件 short-url → CDN 原始直链，免登录直接下载。支持 token、完整路径或 URL。例如：
+            <code>e76W2TLwBXlHq3ADakepuNFvyZn</code> 或
+            <code>/uploads/short-url/e76W2TLwBXlHq3ADakepuNFvyZn.zip</code>。
+            多行可批量解析。
+          </p>
+          <div>
+            <label for="input">L站 short-url / token（可多行）</label>
+            <textarea id="input" placeholder="e76W2TLwBXlHq3ADakepuNFvyZn.zip&#10;https://linux.do/uploads/short-url/xxx.zip"></textarea>
+          </div>
+          <div class="row2">
+            <div>
+              <label for="ext">默认扩展名（未从输入识别时使用）</label>
+              <select id="ext">
+                <option value="zip" selected>zip</option>
+                <option value="png">png</option>
+                <option value="jpg">jpg</option>
+                <option value="jpeg">jpeg</option>
+                <option value="gif">gif</option>
+                <option value="webp">webp</option>
+                <option value="pdf">pdf</option>
+                <option value="mp4">mp4</option>
+                <option value="bin">bin</option>
+              </select>
+            </div>
+            <div>
+              <label for="domain">CDN 域名</label>
+              <input id="domain" value="cdn3.ldstatic.com" spellcheck="false" />
+            </div>
+          </div>
+          <div class="acts">
+            <button class="btn" id="btnParse" type="button">解析</button>
+            <button class="btn g" id="btnClear" type="button">清空</button>
+            <button class="btn ok" id="btnCopyAll" type="button" disabled>复制全部直链</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <span>结果</span>
+          <span class="status" id="resultCnt">0 条</span>
+        </div>
+        <div class="card-bd">
+          <div class="list" id="list">
+            <div class="empty">解析结果会显示在这里，可点击下载或复制直链。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="/shared/utils.js"></script>
+  <script src="/discourse_cdn.js"></script>
+</body>
+</html>

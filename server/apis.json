@@ -1,0 +1,87 @@
+{
+  "apis": [
+    {
+      "name": "GitHub API",
+      "url": "https://api.github.com",
+      "method": "GET",
+      "headers": {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "api-health-check"
+      },
+      "expect_status": [200],
+      "expect_json_path": {
+        "current_user_url": "https://api.github.com/user"
+      },
+      "tags": ["public", "scm"]
+    },
+    {
+      "name": "httpbin GET",
+      "url": "https://httpbin.org/get",
+      "method": "GET",
+      "params": { "ping": "1" },
+      "expect_status": [200],
+      "expect_contains": ["httpbin.org"],
+      "tags": ["public", "demo"]
+    },
+    {
+      "name": "httpbin POST",
+      "url": "https://httpbin.org/post",
+      "method": "POST",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "hello": "world" },
+      "expect_status": [200],
+      "expect_json_path": { "json.hello": "world" },
+      "tags": ["public", "demo"]
+    },
+    {
+      "name": "Cloudflare Trace",
+      "url": "https://www.cloudflare.com/cdn-cgi/trace",
+      "method": "GET",
+      "expect_status": [200],
+      "expect_contains": ["fl="],
+      "tags": ["public", "cdn"]
+    },
+    {
+      "name": "OpenAI Models",
+      "url": "https://api.openai.com/v1/models",
+      "method": "GET",
+      "auth": { "type": "bearer", "env": "OPENAI_API_KEY" },
+      "expect_status": [200],
+      "optional": true,
+      "tags": ["llm", "openai"]
+    },
+    {
+      "name": "Anthropic Messages",
+      "url": "https://api.anthropic.com/v1/messages",
+      "method": "POST",
+      "headers": {
+        "Content-Type": "application/json",
+        "anthropic-version": "2023-06-01"
+      },
+      "auth": {
+        "type": "header",
+        "name": "x-api-key",
+        "env": "ANTHROPIC_API_KEY"
+      },
+      "body": {
+        "model": "claude-haiku-4-5-20251001",
+        "max_tokens": 16,
+        "messages": [{ "role": "user", "content": "ping" }]
+      },
+      "expect_status": [200],
+      "optional": true,
+      "tags": ["llm", "anthropic"]
+    },
+    {
+      "name": "你的业务接口示例",
+      "url": "https://httpbin.org/status/200",
+      "method": "GET",
+      "headers": {
+        "Authorization": "Bearer demo-token"
+      },
+      "expect_status": [200],
+      "timeout": 5,
+      "tags": ["business"]
+    }
+  ]
+}

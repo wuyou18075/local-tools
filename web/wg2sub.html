@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WireGuard 转订阅</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);overflow:hidden}
+    .wrap{height:100vh;display:flex;flex-direction:column;padding:8px 10px;gap:8px;min-height:0}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+    .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{margin:0;font-size:16px}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+    .dot.off{background:var(--fail)}
+    .nav a{color:var(--text);text-decoration:none;border:1px solid var(--border);padding:5px 10px;border-radius:999px;font-size:12px;margin-left:4px}
+    .nav a:hover,.nav a.on{background:var(--panel-2)}
+    .main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.1fr);gap:10px}
+    @media(max-width:900px){body{overflow:auto}.wrap{height:auto;min-height:100vh}.main{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+    .card-hd{padding:8px 12px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .card-bd{padding:12px;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+    label{display:block;color:var(--muted);font-size:11px;margin:0 0 4px}
+    textarea{width:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);padding:8px 10px;font:12px var(--mono);resize:vertical;line-height:1.5}
+    textarea:focus{outline:none;border-color:var(--accent)}
+    .btn{appearance:none;border:0;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .btn.g{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn.ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:var(--ok)}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .status{font-size:12px;color:var(--muted)}
+    .tip{color:var(--muted);font-size:12px;line-height:1.55;margin:0}
+    .stats{display:flex;gap:10px;flex-wrap:wrap}
+    .stat{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--muted)}
+    .stat b{color:var(--text);font-family:var(--mono)}
+    .empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+    .output-area{white-space:pre-wrap;word-break:break-all}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>WireGuard 转订阅</h1>
+        <div class="badge"><span class="dot off" id="serverDot"></span><span id="serverText">检测…</span></div>
+      </div>
+      <div class="nav">
+        <a href="/">测活台</a>
+        <a class="on" href="/wg2sub">WireGuard 转订阅</a>
+        <a href="/nodeloc">nodeloc免登录</a>
+        <a href="http://127.0.0.1:8760/">工具箱</a>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat">解析 <b id="cntTotal">0</b></div>
+      <div class="stat">成功 <b id="cntOk">0</b></div>
+      <div class="stat">失败 <b id="cntFail">0</b></div>
+    </div>
+
+    <div class="main">
+      <section class="card">
+        <div class="card-hd">
+          <span>输入 · WireGuard .conf</span>
+          <span class="status" id="actionStatus">粘贴 conf 自动转换</span>
+        </div>
+        <div class="card-bd">
+          <div style="display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;margin-bottom:10px">
+            <button class="btn ok" id="btnUploadZip" type="button" style="font-size:14px;padding:10px 20px;white-space:nowrap">📦 上传压缩包一键解析</button>
+            <span class="tip" style="margin:0;flex:1">选 .zip 压缩包，自动解压里面的 .conf 并转换</span>
+            <input type="file" id="zipInput" accept=".zip" style="display:none" />
+          </div>
+          <p class="tip">
+            也可直接粘贴一个或多个 WireGuard <code>.conf</code> 内容（以 <code>[Interface]</code> 开头，多个配置直接粘在一起即可）。
+          </p>
+          <div style="flex:1;min-height:160px;display:flex;flex-direction:column">
+            <label for="input">.conf 内容</label>
+            <textarea id="input" style="flex:1;min-height:160px" placeholder="[Interface]&#10;PrivateKey = xxx&#10;Address = 10.2.0.2/32&#10;DNS = 10.2.0.1&#10;&#10;[Peer]&#10;PublicKey = xxx&#10;Endpoint = 45.14.71.7:51820"></textarea>
+          </div>
+          <div class="acts">
+            <button class="btn" id="btnConvert" type="button">转换</button>
+            <button class="btn g" id="btnClear" type="button">清空</button>
+            <button class="btn g" id="btnSample" type="button">填示例</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <span>输出</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="fmtSel" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--panel-2);color:var(--text)">
+              <option value="singbox" selected>sing-box JSON（Karing 原生）</option>
+              <option value="clash">Clash YAML</option>
+              <option value="conf">原始 conf 合并</option>
+              <option value="ini">subconverter INI</option>
+            </select>
+            <span class="status" id="outStatus">0 节点</span>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div style="flex:1;min-height:160px;display:flex;flex-direction:column">
+            <textarea id="output" class="output-area" style="flex:1;min-height:160px" placeholder="转换结果..."></textarea>
+          </div>
+          <div class="acts">
+            <button class="btn ok" id="btnCopy" type="button" disabled>复制结果</button>
+            <button class="btn g" id="btnDownload" type="button" disabled>下载</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="/shared/utils.js"></script>
+  <script src="/wg2sub.js"></script>
+</body>
+</html>

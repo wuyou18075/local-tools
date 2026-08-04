@@ -1,0 +1,109 @@
+/* 工具箱公共主题 token · 各页可继续保留局部样式 */
+:root {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --bg2: #0e1530;
+  --panel: #121a2f;
+  --panel-2: #18233d;
+  --border: #2a3757;
+  --text: #e8eefc;
+  --muted: #93a0bf;
+  --accent: #5b8cff;
+  --accent-2: #7c5cff;
+  --ok: #22c55e;
+  --ok-bg: rgba(34, 197, 94, 0.12);
+  --fail: #ef4444;
+  --fail-bg: rgba(239, 68, 68, 0.12);
+  --warn: #f59e0b;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --half: #38bdf8;
+  --half-bg: rgba(56, 189, 248, 0.12);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  --radius: 16px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/* 少女粉（默认） */
+html[data-theme="forest"] {
+  color-scheme: light;
+  --bg: #fff5f8;
+  --bg2: #ffe8f0;
+  --panel: #ffffff;
+  --panel-2: #fff0f5;
+  --border: #f5c6d6;
+  --text: #4a2035;
+  --muted: #b07a94;
+  --accent: #f472b6;
+  --accent-2: #ec4899;
+  --ok: #22c55e;
+  --ok-bg: rgba(34, 197, 94, 0.12);
+  --fail: #e11d48;
+  --fail-bg: rgba(225, 29, 72, 0.1);
+  --warn: #f59e0b;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --half: #a78bfa;
+  --half-bg: rgba(167, 139, 250, 0.12);
+  --shadow: 0 10px 28px rgba(236, 72, 153, 0.1);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1f5fb;
+  --bg2: #e7edf7;
+  --panel: #ffffff;
+  --panel-2: #f4f7fc;
+  --border: #d7e0ee;
+  --text: #1f2a44;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --accent-2: #7c3aed;
+  --shadow: 0 8px 24px rgba(31, 42, 68, 0.12);
+}
+
+/* 全局轻提示 */
+.tb-toast-host {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+.tb-toast {
+  pointer-events: auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font: 600 13px/1.45 var(--sans);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.tb-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tb-toast.ok {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: linear-gradient(180deg, var(--ok-bg), var(--panel));
+}
+
+.tb-toast.fail {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: linear-gradient(180deg, var(--fail-bg), var(--panel));
+}
+
+.tb-toast.warn {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: linear-gradient(180deg, var(--warn-bg), var(--panel));
+}

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NodeLoc 隐藏内容解析器</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #14141a;
+    --surface-raised: #1c1c26;
+    --border: #2a2a3a;
+    --border-focus: #7c6ff0;
+    --text: #e4e4ed;
+    --text-muted: #8a8a9e;
+    --text-dim: #5a5a6e;
+    --accent: #7c6ff0;
+    --accent-glow: rgba(124, 111, 240, 0.15);
+    --accent-hover: #9285f5;
+    --link: #60a5fa;
+    --success: #10b981;
+    --success-glow: rgba(16, 185, 129, 0.12);
+    --error: #f43f5e;
+    --toggle-bg: #1e1e28;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { width: 100%; max-width: 740px; padding: 48px 20px 64px; }
+
+  .header { margin-bottom: 40px; }
+  .header h1 {
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 22px; font-weight: 600; letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header h1::before {
+    content: ''; display: inline-block; width: 8px; height: 8px;
+    background: var(--accent); border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+  .header p { color: var(--text-muted); font-size: 14px; margin-top: 8px; line-height: 1.5; }
+
+  .input-section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+
+  .url-label {
+    font-size: 12px; font-weight: 500; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;
+  }
+
+  .url-input-wrap { flex: 1; }
+
+  .url-input-wrap input {
+    width: 100%; height: 44px; padding: 0 14px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 13px; outline: none; transition: border-color 0.2s;
+  }
+  .url-input-wrap input::placeholder {
+    color: var(--text-dim);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 13px;
+  }
+  .url-input-wrap input:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .api-preview {
+    margin-top: 8px; padding: 6px 10px; background: var(--bg);
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px; color: var(--text-dim); word-break: break-all;
+    min-height: 20px; line-height: 1.5; display: none;
+  }
+  .api-preview.visible { display: block; }
+
+  .controls-row { display: flex; gap: 10px; margin-top: 14px; align-items: stretch; }
+
+  .mode-toggle {
+    display: flex; background: var(--toggle-bg);
+    border-radius: var(--radius-sm); padding: 3px; position: relative; flex-shrink: 0;
+  }
+  .mode-toggle input { display: none; }
+  .mode-toggle label {
+    position: relative; z-index: 1; padding: 8px 16px;
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 13px; font-weight: 500; color: var(--text-muted);
+    cursor: pointer; border-radius: 4px; transition: color 0.2s;
+    user-select: none; min-width: 36px; text-align: center;
+  }
+  .mode-toggle label:hover { color: var(--text); }
+  .mode-toggle input:checked + label { color: var(--text); }
+  .mode-slider {
+    position: absolute; top: 3px; left: 3px; width: calc(50% - 3px);
+    height: calc(100% - 6px); background: var(--surface-raised);
+    border-radius: 4px; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none; border: 1px solid var(--border);
+  }
+  .mode-toggle:has(#mode-n:checked) .mode-slider { transform: translateX(0); }
+  .mode-toggle:has(#mode-l:checked) .mode-slider { transform: translateX(100%); }
+
+  .mode-hint { font-size: 11px; color: var(--text-dim); margin-top: 4px; text-align: center; min-height: 16px; }
+
+  .count-input-wrap {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    background: var(--toggle-bg); border-radius: var(--radius-sm); padding: 3px 10px;
+  }
+  .count-input-wrap label {
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px; font-weight: 500; color: var(--text-muted);
+    user-select: none; white-space: nowrap;
+  }
+  .count-input-wrap input {
+    width: 52px; height: 32px; padding: 0 6px; text-align: center;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; color: var(--text);
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 13px; font-weight: 600; outline: none; transition: border-color 0.2s;
+  }
+  .count-input-wrap input::-webkit-inner-spin-button { opacity: 0.4; }
+  .count-input-wrap input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+  .author-toggle-wrap {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 0 4px; cursor: pointer; user-select: none;
+  }
+  .author-toggle-wrap input { display: none; }
+  .author-toggle-wrap .toggle-track {
+    width: 36px; height: 22px; background: var(--toggle-bg);
+    border-radius: 11px; border: 1px solid var(--border);
+    position: relative; transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0; cursor: pointer;
+  }
+  .author-toggle-wrap .toggle-track::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 16px; height: 16px; background: var(--text-muted);
+    border-radius: 50%; transition: transform 0.2s, background 0.2s;
+  }
+  .author-toggle-wrap input:checked + .toggle-track {
+    background: var(--accent-glow); border-color: var(--accent);
+  }
+  .author-toggle-wrap input:checked + .toggle-track::after {
+    transform: translateX(14px); background: var(--accent);
+  }
+  .author-toggle-wrap .toggle-label {
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px; font-weight: 500; color: var(--text-muted);
+    white-space: nowrap; transition: color 0.2s; cursor: pointer;
+  }
+  .author-toggle-wrap:has(input:checked) .toggle-label { color: var(--accent); }
+
+  .parse-btn {
+    flex: 1; height: 44px; padding: 0 24px;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+    display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+  }
+  .parse-btn:hover { background: var(--accent-hover); }
+  .parse-btn:active { transform: scale(0.98); }
+  .parse-btn.loading { background: var(--text-dim); cursor: not-allowed; pointer-events: none; }
+  .parse-btn .spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; }
+  .parse-btn.loading .spinner { display: inline-block; }
+  .parse-btn.loading .btn-text { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .proxy-status {
+    display: none; align-items: center; gap: 6px;
+    margin-top: 10px; padding: 6px 10px;
+    background: var(--bg); border-radius: var(--radius-sm);
+    font-size: 11px; color: var(--text-muted);
+  }
+  .proxy-status.visible { display: flex; }
+  .proxy-status .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-dim); transition: background 0.3s;
+  }
+  .proxy-status .dot.active { background: var(--success); box-shadow: 0 0 8px var(--success-glow); }
+
+  .results { margin-top: 24px; display: none; }
+  .results.visible { display: block; }
+
+  .result-summary {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 16px; font-size: 13px; color: var(--text-muted);
+  }
+  .result-summary .count {
+    color: var(--accent); font-weight: 600;
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  }
+  .result-summary .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success); flex-shrink: 0;
+  }
+
+  .post-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 12px;
+    overflow: hidden; transition: border-color 0.2s;
+  }
+  .post-card.has-hidden { border-color: rgba(124, 111, 240, 0.3); }
+
+  .post-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .post-number {
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px; font-weight: 600; color: var(--text-dim);
+    background: var(--toggle-bg); padding: 2px 8px;
+    border-radius: 4px; flex-shrink: 0;
+  }
+  .post-author { font-size: 13px; font-weight: 500; }
+  .post-time { font-size: 11px; color: var(--text-dim); margin-left: auto; flex-shrink: 0; }
+  .post-badge {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px; padding: 2px 8px; border-radius: 4px; flex-shrink: 0;
+  }
+  .post-badge.hidden { background: var(--accent-glow); color: var(--accent); }
+  .post-badge.visible { background: var(--success-glow); color: var(--success); }
+
+  .post-body { padding: 14px 16px; }
+  .post-body .raw-content {
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    font-size: 12.5px; line-height: 1.7; color: var(--text);
+    white-space: pre-wrap; word-break: break-all;
+    background: var(--bg); padding: 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .post-body .raw-content .login-tag { color: var(--accent); font-weight: 500; }
+  .post-body .raw-content .link-extracted {
+    display: block; padding: 8px 12px; margin: 6px 0;
+    background: rgba(96, 165, 250, 0.08);
+    border-left: 3px solid var(--link); border-radius: 4px;
+    color: var(--link); word-break: break-all; text-decoration: none;
+    font-size: 12px; transition: background 0.15s; cursor: pointer;
+  }
+  .post-body .raw-content .link-extracted:hover { background: rgba(96, 165, 250, 0.15); }
+  .post-body .raw-content .link-extracted .link-label {
+    display: block; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--text-dim); margin-bottom: 2px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+  .post-body .no-hidden { color: var(--text-dim); font-size: 13px; font-style: italic; }
+
+  .empty-state {
+    text-align: center; padding: 48px 20px;
+    background: var(--surface); border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+  .empty-state p { color: var(--text-muted); font-size: 14px; }
+
+  .error-box {
+    margin-top: 16px; padding: 12px 16px;
+    background: rgba(244, 63, 94, 0.08);
+    border: 1px solid rgba(244, 63, 94, 0.25);
+    border-radius: var(--radius); color: var(--error);
+    font-size: 13px; line-height: 1.5; display: none;
+  }
+  .error-box.visible { display: block; }
+  .error-box .error-title { font-weight: 600; margin-bottom: 4px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface-raised); border: 1px solid var(--border);
+    padding: 10px 20px; border-radius: var(--radius-sm);
+    font-size: 13px; color: var(--text); opacity: 0;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+    pointer-events: none; z-index: 100;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 600px) {
+    .container { padding: 28px 14px 48px; }
+    .header h1 { font-size: 18px; }
+    .controls-row { flex-direction: column; }
+    .mode-toggle { align-self: flex-start; }
+    .parse-btn { height: 40px; }
+    .post-body .raw-content { font-size: 11px; padding: 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>NodeLoc Parser</h1>
+    <p>输入 NodeLoc 帖子链接，提取 <code style="color:var(--accent);font-size:12px">[login]</code> 隐藏内容</p>
+  </div>
+
+  <div class="input-section">
+    <div class="url-label">帖子链接</div>
+    <div class="url-input-wrap">
+      <input id="urlInput" type="url"
+        placeholder="https://www.nodeloc.com/t/topic/99340?sort=top"
+        spellcheck="false" autocomplete="off"
+        value="https://www.nodeloc.com/t/topic/99340?sort=top">
+    </div>
+    <div class="api-preview" id="apiPreview"></div>
+
+    <div class="controls-row">
+      <div class="mode-toggle" role="radiogroup" aria-label="解析模式">
+        <input type="radio" name="mode" id="mode-n" value="n" checked>
+        <label for="mode-n" title="提取所有隐藏内容">n</label>
+        <input type="radio" name="mode" id="mode-l" value="l">
+        <label for="mode-l" title="仅提取链接">l</label>
+        <div class="mode-slider"></div>
+      </div>
+      <div class="count-input-wrap" title="按时间倒序取前N条隐藏内容">
+        <label for="countInput">前</label>
+        <input id="countInput" type="number" min="1" max="999" value="10" step="1">
+        <label for="countInput">条</label>
+      </div>
+      <label class="author-toggle-wrap" title="仅显示楼主（帖子作者）的隐藏内容">
+        <input type="checkbox" id="authorToggle" checked>
+        <span class="toggle-track"></span>
+        <span class="toggle-label">作者</span>
+      </label>
+      <button class="parse-btn" id="parseBtn">
+        <span class="spinner"></span>
+        <span class="btn-text">解析</span>
+      </button>
+    </div>
+    <div class="mode-hint" id="modeHint">n · 提取所有隐藏内容</div>
+
+    <div class="proxy-status" id="proxyStatus">
+      <span class="dot" id="proxyDot"></span>
+      <span id="proxyLabel">本地代理 · 127.0.0.1:8080</span>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox">
+    <div class="error-title">解析失败</div>
+    <div id="errorMsg"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="result-summary">
+      <span class="dot"></span>
+      找到 <span class="count" id="hiddenCount">0</span> 条隐藏内容
+    </div>
+    <div id="postList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const urlInput = document.getElementById('urlInput');
+  const apiPreview = document.getElementById('apiPreview');
+  const modeHint = document.getElementById('modeHint');
+  const parseBtn = document.getElementById('parseBtn');
+  const errorBox = document.getElementById('errorBox');
+  const errorMsg = document.getElementById('errorMsg');
+  const results = document.getElementById('results');
+  const postList = document.getElementById('postList');
+  const hiddenCount = document.getElementById('hiddenCount');
+  const proxyStatus = document.getElementById('proxyStatus');
+  const proxyDot = document.getElementById('proxyDot');
+  const proxyLabel = document.getElementById('proxyLabel');
+  const toast = document.getElementById('toast');
+
+  const PROXY_BASE = '/api/proxy?url=';
+
+  // ─── 请求 ───
+  async function proxyFetch(url) {
+    const resp = await fetch(PROXY_BASE + encodeURIComponent(url));
+    if (!resp.ok) {
+      let detail = '';
+      try { detail = (await resp.json()).error || ''; } catch {}
+      throw new Error(`HTTP ${resp.status}${detail ? ' — ' + detail : ''}`);
+    }
+    return resp;
+  }
+
+  async function proxyJson(url) {
+    const r = await proxyFetch(url);
+    return r.json();
+  }
+
+  // ─── 数量参数：限制到 [1, 999] ───
+  function clampCount(v) {
+    let n = parseInt(v, 10);
+    if (isNaN(n)) n = 10;
+    n = Math.max(1, Math.min(999, n));
+    return n;
+  }
+
+  // ─── 收集所有隐藏内容，附带时间戳用于排序 ───
+  function collectHidden(postsMap, stream, mode, authorOnly, opUserId) {
+    const out = [];
+    for (const pid of stream) {
+      const p = postsMap.get(pid);
+      if (!p) continue;
+      if (authorOnly && opUserId && p.user_id !== opUserId) continue;
+      const raw = p.raw || '';
+      const hidden = extractHidden(raw, mode);
+      if (hidden !== null && hidden !== '') {
+        let ts = 0;
+        try { ts = p.created_at ? new Date(p.created_at).getTime() : 0; } catch {}
+        out.push({
+          number: p.post_number,
+          author: p.display_username || p.name || p.username || '匿名',
+          time: p.created_at,
+          timeTs: ts,
+          raw: raw,
+          hidden: hidden
+        });
+      }
+    }
+    return out;
+  }
+
+  // ─── URL 转换 ───
+  urlInput.addEventListener('input', updateApiPreview);
+  updateApiPreview();
+
+  function normalizeUrl(url) {
+    let u = url.trim();
+    if (u.endsWith('/')) u = u.slice(0, -1);
+    const qi = u.indexOf('?');
+    if (qi !== -1) u = u.substring(0, qi);
+    if (u.endsWith('/')) u = u.slice(0, -1);
+    return u;
+  }
+
+  function toJsonUrl(url) {
+    const base = normalizeUrl(url);
+    return base.endsWith('.json') ? base : base + '.json';
+  }
+
+  function updateApiPreview() {
+    const v = urlInput.value.trim();
+    if (!v) { apiPreview.classList.remove('visible'); return; }
+    const base = normalizeUrl(v);
+    if (!base) { apiPreview.classList.remove('visible'); return; }
+    apiPreview.textContent = '→  ' + toJsonUrl(v);
+    apiPreview.classList.add('visible');
+  }
+
+  // ─── 主要解析逻辑 ───
+  document.querySelectorAll('.mode-toggle input').forEach(el => {
+    el.addEventListener('change', () => {
+      const labels = { n: 'n · 提取所有隐藏内容', l: 'l · 仅提取链接' };
+      modeHint.textContent = labels[el.value] || '';
+    });
+  });
+
+  parseBtn.addEventListener('click', doParse);
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') doParse(); });
+
+  async function doParse() {
+    const url = urlInput.value.trim();
+    if (!url) { showError('请输入帖子链接'); return; }
+
+    const jsonUrl = toJsonUrl(url);
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    const authorOnly = document.getElementById('authorToggle').checked;
+    const limit = clampCount(document.getElementById('countInput').value);
+
+    hideError();
+    results.classList.remove('visible');
+    postList.innerHTML = '';
+    proxyStatus.classList.remove('visible');
+    parseBtn.classList.add('loading');
+
+    try {
+      // 1. 获取帖子列表
+      const data = await proxyJson(jsonUrl);
+      proxyStatus.classList.add('visible');
+      proxyDot.className = 'dot active';
+      proxyLabel.textContent = '本地代理 · 127.0.0.1:8080';
+
+      // 检测阅读权限：占位帖（id === -1）或无 stream 时明确提示
+      const hasPlaceholderPost = data.post_stream?.posts?.length > 0
+        && data.post_stream.posts.some(p => p.id === -1);
+      if (data.can_read_topic === false || hasPlaceholderPost) {
+        const levelLabel = ['', '青铜', '白银', '黄金', '钻石'][data.read_permission_trust_level] || data.read_permission_trust_level;
+        showError(
+          `该帖子需要 <strong>${levelLabel}</strong> 信任等级才能查看内容`
+          + (data.can_read_topic === false ? '，当前代理/浏览器未登录或权限不足' : '')
+          + '。<br>解决方法：<br>'
+          + '• 在 <code>server.py</code> 中配置 <code>COOKIE</code> 变量（见文件顶部注释）<br>'
+          + '• 浏览器 F12 → 应用(Application) → Cookie → www.nodeloc.com → 复制 <code>_t</code> 的值并填入'
+        );
+        parseBtn.classList.remove('loading');
+        return;
+      }
+
+      const stream = data.post_stream?.stream || [];
+      const postsMap = new Map();
+
+      // 提取楼主（帖子作者）的 user_id
+      const opUserId = data.details?.created_by?.id || data.user_id || null;
+      const opUsername = data.details?.created_by?.username || data.display_username || '';
+
+      // 2. 优先用 topic.json 自带的 posts（含 raw + created_at），不额外请求
+      const batchPosts = data.post_stream?.posts || [];
+      for (const p of batchPosts) {
+        if (p && p.id !== undefined) postsMap.set(p.id, p);
+      }
+
+      // 4. 立即渲染 bundled 自带的结果（零等待）
+      const allHidden = collectHidden(postsMap, stream, mode, authorOnly, opUserId);
+      allHidden.sort((a, b) => (b.timeTs || 0) - (a.timeTs || 0));
+      results.classList.add('visible');
+      renderTopN(allHidden, limit);
+
+      // 5. 渐进加载剩余楼层：边解边渲染，解出来一个显示一个
+      const needFetch = stream.filter(pid => {
+        const p = postsMap.get(pid);
+        return !(p && p.raw !== undefined && p.raw !== null);
+      });
+
+      if (needFetch.length > 0 && allHidden.length < limit) {
+        showToast('加载中，请稍候...');
+        const concurrency = 5;
+        for (let i = 0; i < needFetch.length; i += concurrency) {
+          const batch = needFetch.slice(i, i + concurrency);
+          const settled = await Promise.allSettled(
+            batch.map(pid => proxyJson(`https://www.nodeloc.com/posts/${pid}.json`).then(p => ({pid, p})))
+          );
+          let changed = false;
+          for (const r of settled) {
+            if (r.status !== 'fulfilled' || !r.value) continue;
+            const p = r.value.p;
+            postsMap.set(r.value.pid, p);
+            if (authorOnly && opUserId && p.user_id !== opUserId) continue;
+            const raw = p.raw || '';
+            const hidden = extractHidden(raw, mode);
+            if (hidden !== null && hidden !== '') {
+              let ts = 0;
+              try { ts = p.created_at ? new Date(p.created_at).getTime() : 0; } catch {}
+              allHidden.push({
+                number: p.post_number,
+                author: p.display_username || p.name || p.username || '匿名',
+                time: p.created_at,
+                timeTs: ts,
+                raw: raw,
+                hidden: hidden
+              });
+              changed = true;
+            }
+          }
+          if (changed) {
+            allHidden.sort((a, b) => (b.timeTs || 0) - (a.timeTs || 0));
+            renderTopN(allHidden, limit);
+          }
+        }
+        hideToast();
+      }
+
+      // 6. 最终提示空状态
+      if (allHidden.length === 0) {
+        const msg = authorOnly && opUsername
+          ? `未找到楼主 <strong>${escapeHtml(opUsername)}</strong> 的隐藏内容，可关闭「作者」筛选查看全部楼层`
+          : '未找到隐藏内容，或该帖子没有 <code style="color:var(--accent)">[login]</code> 隐藏块';
+        postList.innerHTML = `<div class="empty-state"><p>${msg}</p></div>`;
+      }
+
+    } catch (err) {
+      showError(err.message || '请求失败，请检查链接或本地代理是否运行');
+    } finally {
+      parseBtn.classList.remove('loading');
+    }
+  }
+
+  // ─── 隐藏内容提取 ───
+  function extractHidden(raw, mode) {
+    if (!raw || !raw.trim()) return null;
+
+    // 查找 [login]...[/login] 标签
+    const loginRegex = /\[login\]([\s\S]*?)\[\/login\]/g;
+    const matches = [];
+    let m;
+    while ((m = loginRegex.exec(raw)) !== null) {
+      matches.push(m[1].trim());
+    }
+
+    if (matches.length > 0) {
+      // 有 [login] 标签，返回标签内的内容
+      return matches.join('\n');
+    }
+
+    // 没有 [login] 标签
+    // 如果内容是"请登录后查看"这种占位符，忽略
+    if (raw.includes('请登录') || raw.includes('登录后查看')) return null;
+
+    // link 模式：只有包含链接才返回
+    if (mode === 'l') {
+      return extractLinks(raw).length > 0 ? raw : null;
+    }
+
+    // normal 模式：有内容就返回
+    return raw.trim() || null;
+  }
+
+  function extractLinks(text) {
+    const urls = text.match(/https?:\/\/[^\s"'<>\[\]]+/g);
+    return urls ? [...new Set(urls)] : [];
+  }
+
+  function highlightRaw(raw) {
+    if (!raw) return '<span class="no-hidden">无内容</span>';
+    let html = escapeHtml(raw);
+    html = html.replace(/\[login\]/g, '<span class="login-tag">[login]</span>');
+    html = html.replace(/\[\/login\]/g, '<span class="login-tag">[/login]</span>');
+    html = html.replace(
+      /(https?:\/\/[^\s<>\[\]]+)/g,
+      '<span style="color:var(--link);text-decoration:underline">$1</span>'
+    );
+    return html;
+  }
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch { return iso; }
+  }
+
+  function showError(msg) { errorBox.classList.add('visible'); errorMsg.innerHTML = msg; }
+  function hideError() { errorBox.classList.remove('visible'); errorMsg.textContent = ''; }
+
+  window.copyLink = function(url) {
+    navigator.clipboard.writeText(url).then(() => showToast('链接已复制')).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = url; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta); showToast('链接已复制');
+    });
+  };
+
+  function showToast(msg) {
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  function hideToast() {
+    clearTimeout(toast._timer);
+    toast.classList.remove('show');
+  }
+
+  // ─── 渐进式渲染：排序后取前 N 条，覆盖整个列表 ───
+  function renderTopN(allHidden, limit) {
+    const top = allHidden.slice(0, limit);
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+
+    hiddenCount.textContent = `${top.length}/${allHidden.length}`;
+    postList.innerHTML = '';
+
+    for (const item of top) {
+      const card = document.createElement('div');
+      card.className = 'post-card has-hidden';
+      const ts = formatTime(item.time);
+      let bodyHtml = '';
+
+      if (mode === 'n') {
+        bodyHtml = `<div class="raw-content">${highlightRaw(item.raw)}</div>`;
+      } else {
+        const links = extractLinks(item.raw);
+        if (links.length === 0) {
+          bodyHtml = `<div class="raw-content"><span class="no-hidden">未找到链接</span></div>`;
+        } else {
+          bodyHtml = `<div class="raw-content">${links.map(l =>
+            `<a class="link-extracted" href="${escapeHtml(l)}" target="_blank" rel="noopener" onclick="window.copyLink('${escapeHtml(l)}'); return false;">
+              <span class="link-label">链接</span>
+              ${escapeHtml(l)}
+            </a>`
+          ).join('')}</div>`;
+        }
+      }
+
+      card.innerHTML = `
+        <div class="post-header">
+          <span class="post-number">#${item.number}</span>
+          <span class="post-author">${escapeHtml(item.author)}</span>
+          <span class="post-time">${ts}</span>
+          <span class="post-badge hidden">隐藏</span>
+        </div>
+        <div class="post-body">${bodyHtml}</div>
+      `;
+      postList.appendChild(card);
+    }
+  }
+})();
+</script>
+</body>
+</html>

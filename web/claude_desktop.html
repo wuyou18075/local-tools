@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CC Switch · Claude Desktop 配置</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);overflow:hidden}
+    .wrap{height:100vh;display:flex;flex-direction:column;padding:8px 10px;gap:8px;min-height:0}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+    .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{margin:0;font-size:16px}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+    .dot.off{background:var(--fail);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+    .nav a{color:var(--text);text-decoration:none;border:1px solid var(--border);padding:5px 10px;border-radius:999px;font-size:12px;margin-left:4px}
+    .nav a:hover,.nav a.on{background:var(--panel-2)}
+    .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:0 0 auto}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--border);border-radius:999px;background:var(--panel);font-size:12px;color:var(--muted)}
+    .pill b{color:var(--text);font-weight:700}
+    .btn{appearance:none;border:0;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .btn.g{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn.ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:var(--ok)}
+    .btn.d{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:var(--fail)}
+    .btn.sm{padding:4px 8px;font-size:11px;border-radius:7px}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .fold{border:1px solid var(--border);border-radius:12px;background:var(--panel);flex:0 0 auto;overflow:hidden}
+    .fold>summary{list-style:none;cursor:pointer;padding:8px 12px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px;user-select:none}
+    .fold>summary::-webkit-details-marker{display:none}
+    .fold[open]>summary{border-bottom:1px solid var(--border);color:var(--text)}
+    .fold .body{padding:10px 12px}
+    .fold .tip{color:var(--muted);font-size:12px;line-height:1.5;margin:0 0 8px}
+    .fold input,select{border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);padding:7px 9px;font:12px var(--mono)}
+    .path-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+    .path-row input{flex:1;min-width:220px}
+    .path-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;margin-top:8px}
+    .path-item{border:1px solid var(--border);border-radius:8px;padding:6px 8px;cursor:pointer;background:var(--panel-2);font-size:12px}
+    .path-item.on{border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+    .path-item .p{color:var(--muted);font:11px var(--mono);word-break:break-all;margin-top:2px}
+    .main{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;background:var(--panel);overflow:hidden}
+    .main-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--border)}
+    .main-hd h2{margin:0;font-size:13px}
+    .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .tools input,.tools select{border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);padding:6px 8px;font:12px var(--mono)}
+    .list{flex:1;overflow:auto;padding:6px}
+    .row{display:flex;gap:10px;align-items:flex-start;padding:10px;border-bottom:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
+    .row:hover{background:var(--panel-2)}
+    .row.cur{background:color-mix(in srgb,var(--accent) 10%,var(--panel-2));border-left:3px solid var(--accent)}
+    .chk{padding-top:2px}
+    .main-col{flex:1;min-width:0}
+    .url{font-weight:600;font-size:13px;word-break:break-all}
+    .meta{margin-top:4px;display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font:11px var(--mono)}
+    .meta .on{color:var(--ok);font-weight:700}
+    .meta .off{color:var(--muted)}
+    .note{margin-top:4px;font-size:12px;color:var(--warn)}
+    .acts{display:flex;flex-wrap:wrap;gap:5px;flex:0 0 auto;max-width:340px;justify-content:flex-end}
+    .st{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border);color:var(--muted)}
+    .st.pass{color:var(--ok);border-color:rgba(34,197,94,.4);background:var(--ok-bg)}
+    .st.fail{color:var(--fail);border-color:rgba(239,68,68,.35);background:var(--fail-bg)}
+    .st.run{color:var(--warn);border-color:rgba(245,158,11,.4);background:var(--warn-bg)}
+    .st.unknown{color:#a855f7;border-color:rgba(168,85,247,.4);background:rgba(168,85,247,.12)}
+    .empty{padding:28px;text-align:center;color:var(--muted)}
+    .edit-box{display:none;margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:8px;background:rgba(0,0,0,.04)}
+    .edit-box.show{display:block}
+    .edit-box .erow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    @media(max-width:700px){.edit-box .erow{grid-template-columns:1fr}.acts{max-width:100%}}
+    .status{font-size:12px;color:var(--muted)}
+    label.inline{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer}
+    .name{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--text)}
+    .json-box{display:none;margin-top:8px;border:1px solid var(--border);border-radius:8px;background:rgba(0,0,0,.12);overflow:hidden}
+    .json-box.show{display:block}
+    .json-box pre{margin:0;padding:8px 10px;max-height:220px;overflow:auto;font:11px/1.45 var(--mono);color:var(--text);white-space:pre-wrap;word-break:break-all}
+    .json-box .jh{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);background:var(--panel-2)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>CC Switch · Claude Desktop</h1>
+        <div class="badge"><span class="dot off" id="serverDot"></span><span id="serverText">检测…</span></div>
+        <div class="pill">CC Switch <b id="gwPill">—</b></div>
+        <div class="pill">当前 <b id="enPill">0</b></div>
+        <div class="pill">配置 <b id="totalPill">0</b></div>
+      </div>
+      <div class="nav">
+        <a href="/upstream-cache">上游缓存</a>
+        <a href="/">测活台</a>
+        <a class="on" href="/claude-desktop">Claude Desktop</a>
+        <a href="/claude-code">Claude Code</a>
+        <a href="/gateway">网关</a>
+        <a href="http://127.0.0.1:8760/">工具箱</a>
+      </div>
+    </header>
+
+    <div class="bar">
+      <button class="btn" id="btnRefresh" type="button">刷新列表</button>
+      <button class="btn ok" id="btnEnableSel" type="button">设勾选为当前</button>
+      <button class="btn g" id="btnReachSel" type="button">测可达(勾选)</button>
+      <button class="btn g" id="btnKeySel" type="button">测 Key(勾选)</button>
+      <button class="btn" id="btnChatSel" type="button">测通话(勾选)</button>
+      <button class="btn g" id="btnTestLive" type="button">去测活台</button>
+      <span class="status" id="actionStatus">就绪 · 三测：可达 / Key / 通话（JSON模型+类型，通一个即成功）</span>
+    </div>
+
+    <details class="fold" id="pathFold">
+      <summary>
+        <span>CC Switch 数据库路径（默认收起）</span>
+        <span id="pathSummary" class="status">—</span>
+      </summary>
+      <div class="body">
+        <p class="tip">默认探测 <code>%USERPROFILE%\.cc-switch\cc-switch.db</code>。一般不用改。</p>
+        <div class="path-row">
+          <input id="dbPath" placeholder="自定义 cc-switch.db 路径" style="flex:1;min-width:240px" />
+          <button class="btn g" id="btnLoadDb" type="button">加载</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="main">
+      <div class="main-hd">
+        <h2>Claude Desktop 配置列表（含名称如 g4f.space大善人）</h2>
+        <div class="tools">
+          <input id="q" placeholder="搜索 名称 / url / key / 模型" style="min-width:180px" />
+          <select id="filterEn">
+            <option value="">全部</option>
+            <option value="1">仅当前</option>
+            <option value="0">非当前</option>
+          </select>
+          <label class="inline"><input type="checkbox" id="chkAll" /> 本页全选</label>
+        </div>
+      </div>
+      <div class="list" id="list"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+  <script>window.CCS_APP_TYPE="claude-desktop";window.CCS_PAGE_TITLE="Claude Desktop";</script>
+  <script src="/shared/utils.js"></script>
+  <script src="claude_desktop.js"></script>
+</body>
+</html>

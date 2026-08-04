@@ -1,0 +1,14 @@
+{
+  "mcpServers": {},
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8765",
+    "ANTHROPIC_API_KEY": "sk-local-proxy"
+  },
+  "apiLive": {
+    "source": "api-live-toolbox",
+    "updated_at": "2026-07-19 17:08:39",
+    "mode": "local_gateway",
+    "base_url": "http://127.0.0.1:8765",
+    "note": "由工具箱写入：优先配合本地网关 8765 使用"
+  }
+}

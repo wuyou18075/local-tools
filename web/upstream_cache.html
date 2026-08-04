@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>上游缓存表</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);overflow:hidden}
+    .wrap{height:100vh;display:flex;flex-direction:column;padding:8px 10px;gap:8px;min-height:0}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+    .brand{display:flex;align-items:center;gap:10px}
+    h1{margin:0;font-size:16px}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+    .dot.off{background:var(--fail);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+    .nav a{color:var(--text);text-decoration:none;border:1px solid var(--border);padding:5px 10px;border-radius:999px;font-size:12px;margin-left:4px}
+    .nav a:hover,.nav a.on{background:var(--panel-2)}
+    .stats{display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+    .stat{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 12px;min-width:90px}
+    .stat .k{color:var(--muted);font-size:11px}.stat .v{font-size:18px;font-weight:700}
+    .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:0 0 auto}
+    input,select{border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);padding:7px 10px;font:12px var(--mono)}
+    .btn{appearance:none;border:0;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .btn.g{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn.d{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:var(--fail)}
+    .btn.ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:var(--ok)}
+    .board{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;background:var(--panel);overflow:hidden}
+    .board-hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
+    .list{flex:1;overflow:auto;padding:6px}
+    .row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
+    .row:hover{background:var(--panel-2)}
+    .chk{flex:0 0 auto;padding-top:2px}
+    .main{flex:1;min-width:0}
+    .url{font-weight:600;font-size:13px;word-break:break-all}
+    .meta{margin-top:4px;display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font:11px var(--mono)}
+    .meta .g{color:var(--accent)}
+    .note{margin-top:4px;font-size:12px;color:var(--warn)}
+    .st{
+      display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;
+      font-size:11px;font-weight:700;border:1px solid var(--border);color:var(--muted);vertical-align:middle
+    }
+    .st.pass{color:var(--ok);border-color:rgba(34,197,94,.4);background:var(--ok-bg)}
+    .st.reach{color:var(--half,#0ea5e9);border-color:rgba(14,165,233,.35);background:rgba(14,165,233,.1)}
+    .st.unknown{color:#a855f7;border-color:rgba(168,85,247,.4);background:rgba(168,85,247,.12)}
+    .st.fail,.st.auth,.st.key_fail,.st.unreachable,.st.error{color:var(--fail);border-color:rgba(239,68,68,.35);background:var(--fail-bg)}
+    .st.run{color:var(--warn);border-color:rgba(245,158,11,.4);background:var(--warn-bg)}
+    .empty{padding:24px;text-align:center;color:var(--muted)}
+    .pager{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--border);font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>上游缓存表</h1>
+        <div class="badge"><span class="dot off" id="serverDot"></span><span id="serverText">检测…</span></div>
+      </div>
+      <div class="nav">
+        <a href="/clean">数据清洗</a>
+        <a class="on" href="/upstream-cache">上游缓存</a>
+        <a href="/upstream-route">上游路由</a>
+        <a href="/">测活台</a>
+        <a href="http://127.0.0.1:8760/">工具箱</a>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="k">总数</div><div class="v" id="statTotal">0</div></div>
+      <div class="stat"><div class="k">分组数</div><div class="v" id="statGroups">0</div></div>
+      <div class="stat"><div class="k">已选</div><div class="v" id="selCount">已选 0</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="q" placeholder="搜索 url / key / 备注 / 分组" style="min-width:220px" />
+      <button class="btn g" id="btnSearch" type="button">搜索</button>
+      <select id="groupFilter"><option value="">全部分组</option></select>
+      <select id="protocolFilter">
+        <option value="">全部协议</option>
+        <option value="auto">auto</option>
+        <option value="openai">openai</option>
+        <option value="claude">claude</option>
+      </select>
+      <select id="sortSel">
+        <option value="updated_at:desc">修改时间 ↓</option>
+        <option value="updated_at:asc">修改时间 ↑</option>
+        <option value="created_at:desc">创建时间 ↓</option>
+        <option value="base_url:asc">地址 A→Z</option>
+        <option value="group_name:asc">分组</option>
+        <option value="id:desc">ID ↓</option>
+      </select>
+      <button class="btn g" id="btnRefresh" type="button">刷新</button>
+      <button class="btn" id="btnQuick" type="button">快速测试</button>
+      <button class="btn" id="btnTest" type="button">选中数据测试</button>
+      <button class="btn ok" id="btnMigrate" type="button">迁移到路由表</button>
+      <button class="btn g" id="btnNote" type="button">备注</button>
+      <button class="btn g" id="btnGroup" type="button">设分组</button>
+      <button class="btn d" id="btnDelete" type="button">删除</button>
+    </div>
+
+    <div class="board">
+      <div class="board-hd">
+        <label><input type="checkbox" id="chkAll" /> 本页全选</label>
+        <span>默认按修改时间倒序 · 解析后的标准数据暂存区</span>
+      </div>
+      <div class="list" id="list"><div class="empty">加载中…</div></div>
+      <div class="pager">
+        <button class="btn g" id="btnPrev" type="button">上一页</button>
+        <button class="btn g" id="btnNext" type="button">下一页</button>
+        <span id="pageInfo">第 1/1 页</span>
+        <label>每页 <input id="pageSize" type="number" min="1" max="200" value="20" style="width:64px" /></label>
+        <label>跳转 <input id="pageJump" type="number" min="1" value="1" style="width:64px" /></label>
+        <button class="btn g" id="btnPageGo" type="button">Go</button>
+      </div>
+    </div>
+  </div>
+  <script>window.UPSTREAM_TABLE = "cache";</script>
+  <script src="/shared/utils.js"></script>
+  <script src="/shared/upstream_board.js"></script>
+</body>
+</html>

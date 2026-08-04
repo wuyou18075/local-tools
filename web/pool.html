@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>账户池 · CPA / sub2api 高性能测活</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    :root {
+      --bg:#0b1020; --panel:#121a2f; --panel-2:#18233d; --border:#2a3757;
+      --text:#e8eefc; --muted:#93a0bf; --accent:#5b8cff; --accent-2:#7c5cff;
+      --ok:#22c55e; --ok-bg:rgba(34,197,94,.12); --fail:#ef4444; --fail-bg:rgba(239,68,68,.12);
+      --warn:#f59e0b; --warn-bg:rgba(245,158,11,.12);
+      --shadow:0 18px 50px rgba(0,0,0,.35); --radius:16px;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:var(--sans);color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%,rgba(91,140,255,.22),transparent 55%),
+        radial-gradient(900px 500px at 100% 0%,rgba(124,92,255,.18),transparent 50%),
+        var(--bg);
+      min-height:100vh;
+    }
+    .wrap{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
+    header{display:flex;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap;align-items:flex-start}
+    h1{margin:0 0 6px;font-size:24px}
+    .sub{color:var(--muted);font-size:13px;line-height:1.5}
+    a.link{color:#b7ccff;text-decoration:none;border:1px solid var(--border);padding:8px 12px;border-radius:999px;font-size:12px}
+    a.link:hover{background:rgba(255,255,255,.04)}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.03);color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+    .dot.off{background:var(--fail);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+    .dot.busy{background:var(--warn);box-shadow:0 0 0 4px rgba(245,158,11,.15);animation:pulse 1s infinite}
+    @keyframes pulse{50%{opacity:.45}}
+    .grid{display:grid;grid-template-columns:1fr 1.1fr;gap:14px}
+    @media(max-width:980px){.grid{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%),var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+    .card-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.12);flex-wrap:wrap}
+    .card-hd h2{margin:0;font-size:14px}
+    .card-bd{padding:14px}
+    textarea,input,select{
+      width:100%;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);
+      color:var(--text);padding:11px 12px;font-family:var(--mono);font-size:12.5px;outline:none;
+    }
+    textarea{min-height:220px;resize:vertical;line-height:1.5}
+    textarea:focus,input:focus,select:focus{border-color:rgba(91,140,255,.7);box-shadow:0 0 0 3px rgba(91,140,255,.15)}
+    .hint{margin-top:8px;color:var(--muted);font-size:12px;line-height:1.55}
+    .hint code{font-family:var(--mono);background:rgba(255,255,255,.06);padding:1px 6px;border-radius:6px;color:#c9d6ff}
+    .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    @media(max-width:700px){.opts{grid-template-columns:1fr}}
+    .field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+    .field.full{grid-column:1/-1}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .btn{appearance:none;border:0;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#fff}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 8px 24px rgba(91,140,255,.28)}
+    .btn-ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:#86efac}
+    .btn-danger{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.35);color:#fca5a5}
+    .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+    @media(max-width:800px){.stats{grid-template-columns:repeat(3,1fr)}}
+    .stat{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:10px}
+    .stat .k{color:var(--muted);font-size:11px;margin-bottom:4px}
+    .stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+    .stat.ok .v{color:var(--ok)}.stat.fail .v{color:var(--fail)}.stat.warn .v{color:var(--warn)}
+    .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+    .filters select,.filters input{width:auto;min-width:110px;padding:8px 10px;border-radius:10px}
+    .list{display:flex;flex-direction:column;gap:8px;max-height:min(68vh,820px);overflow:auto}
+    .row{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:12px}
+    .row.alive{border-color:rgba(34,197,94,.35);background:linear-gradient(90deg,var(--ok-bg),transparent 55%),var(--panel-2)}
+    .row.dead,.row.auth{border-color:rgba(239,68,68,.35);background:linear-gradient(90deg,var(--fail-bg),transparent 55%),var(--panel-2)}
+    .row.no_quota{border-color:rgba(251,191,36,.4);background:linear-gradient(90deg,rgba(251,191,36,.1),transparent 55%),var(--panel-2)}
+    .row.client{border-color:rgba(56,189,248,.4);background:linear-gradient(90deg,rgba(56,189,248,.1),transparent 55%),var(--panel-2)}
+    .row-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .row-title{font-weight:600;font-size:13px;word-break:break-all}
+    .pill{font-size:11px;font-weight:700;border-radius:999px;padding:4px 8px;flex:0 0 auto}
+    .pill.alive{color:var(--ok);background:var(--ok-bg)}
+    .pill.dead,.pill.auth{color:var(--fail);background:var(--fail-bg)}
+    .pill.no_quota{color:#fbbf24;background:rgba(251,191,36,.15)}
+    .pill.client{color:#38bdf8;background:rgba(56,189,248,.15)}
+    .pill.pending{color:#94a3b8;background:rgba(148,163,184,.12)}
+    .row-meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--muted);font-size:12px;font-family:var(--mono)}
+    .row-msg{margin-top:8px;font-size:12px;line-height:1.45;word-break:break-all;color:#ffb4b4}
+    .row.alive .row-msg{color:#a7f3d0}
+    .pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+    .pager .info{color:var(--muted);font-size:12px}
+    .empty{color:#66758f;padding:24px;text-align:center;font-size:13px}
+    .chk{width:16px;height:16px;accent-color:#5b8cff}
+    .progress{height:6px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden;margin:10px 0}
+    .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .2s}
+    footer{margin-top:16px;color:var(--muted);font-size:12px;text-align:center}
+
+    .stat.clickable{cursor:pointer;transition:border-color .15s}
+    .stat.clickable:hover{border-color:rgba(91,140,255,.55)}
+    .stat.clickable.active{border-color:rgba(91,140,255,.8);box-shadow:0 0 0 2px rgba(91,140,255,.2)}
+    .view-toggle{display:inline-flex;gap:4px}
+    .view-toggle .btn.active{background:rgba(91,140,255,.2);border-color:rgba(91,140,255,.5)}
+    .card-view{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+    .list-view{display:flex;flex-direction:column;gap:8px}
+    .tile{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+    .tile.alive{border-color:rgba(34,197,94,.35)}
+    .tile.dead,.tile.auth{border-color:rgba(239,68,68,.35)}
+    .tile.no_quota{border-color:rgba(251,191,36,.4)}
+    .tile-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .tile-title{font-weight:600;font-size:13px;word-break:break-all}
+    .tile-meta{color:var(--muted);font-size:12px;font-family:var(--mono);line-height:1.45}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>账户池 · CPA/JSON 号池</h1>
+        <div class="sub">专门存 CPA / sub2api / JSON 号池（与手动测活入库库分开）· 高并发测活 · 勾选启用 · 晋升到入库库</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <a class="link" href="/" target="_blank" rel="noopener">测活台</a>
+        <a class="link" href="/store" target="_blank" rel="noopener">入库库</a>
+        <a class="link" href="/db" target="_blank" rel="noopener">库管理</a>
+        <a class="link" href="/gateway" target="_blank" rel="noopener">网关/CC Switch</a>
+        <div class="badge">
+          <span class="dot off" id="serverDot"></span>
+          <span id="serverText">检测后端…</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-hd"><h2>① 导入 JSON</h2><span class="sub" id="importHint">支持粘贴或读文件</span></div>
+        <div class="card-bd">
+          <textarea id="importText" placeholder='粘贴 JSON，例如 sub2api:
+{
+  "accounts": [ { "type":"oauth", "platform":"openai", "credentials": { "access_token":"...", "email":"..." } } ],
+  "proxies": []
+}
+
+或通用:
+[
+  {"base_url":"https://xxx/v1","api_key":"sk-..."},
+  {"url":"https://yyy","key":"sk-..."}
+]'></textarea>
+          <div class="hint">
+            sub2api OAuth 会按 <code>https://api.openai.com/v1</code> + Bearer token 快测。
+            普通 CPA/代理 JSON 用 <code>base_url + key</code>。
+          </div>
+          <div class="opts">
+            <div class="field full">
+              <label>缺省 BaseURL（账户没写地址时用）</label>
+              <input id="defaultBase" placeholder="https://api.openai.com/v1 或你的中转" />
+            </div>
+            <div class="field">
+              <label>来源标记</label>
+              <input id="sourceTag" placeholder="cpa / sub2api / manual" value="import" />
+            </div>
+            <div class="field">
+              <label>文件名（可选）</label>
+              <input id="sourceFile" placeholder="xxx.json" />
+            </div>
+          </div>
+          <div class="toolbar">
+            <input type="file" id="fileInput" accept=".json,application/json" multiple style="display:none" />
+            <button class="btn btn-ghost" id="btnPickFile">选择 JSON 文件(可多选)</button>
+            <button class="btn btn-ghost" id="btnImportDir">导入项目目录号池</button>
+            <button class="btn btn-primary" id="btnImport">解析并导入粘贴内容</button>
+            <button class="btn btn-ghost" id="btnClearImport">清空输入</button>
+          </div>
+          <div class="hint">CPA 单号目录示例：<code>json号池文件/register-lite-cpa-20260717-172157</code>（点「导入项目目录号池」）</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <h2>② 池内测活 / 清理</h2>
+          <span class="sub" id="poolStatus">—</span>
+        </div>
+        <div class="card-bd">
+          <div class="stats">
+            <div class="stat clickable" data-stat="total" title="点击勾选当前筛选全部"><div class="k">总数</div><div class="v" id="stTotal">0</div></div>
+            <div class="stat clickable" data-stat="pending" title="点击勾选本页 pending"><div class="k">待测</div><div class="v" id="stPending">0</div></div>
+            <div class="stat ok clickable" data-stat="alive" title="点击勾选本页 alive 并置顶"><div class="k">可用</div><div class="v" id="stAlive">0</div></div>
+            <div class="stat warn clickable" data-stat="no_quota" title="点击勾选本页无额度并置顶"><div class="k">无额度</div><div class="v" id="stQuota">0</div></div>
+            <div class="stat fail clickable" data-stat="dead" title="点击勾选本页死亡/鉴权并置顶"><div class="k">死亡/鉴权</div><div class="v" id="stDead">0</div></div>
+          </div>
+          <div class="progress"><i id="progressBar"></i></div>
+
+          <div class="opts">
+            <div class="field">
+              <label>并发</label>
+              <input id="workers" type="number" min="1" max="100" value="32" />
+            </div>
+            <div class="field">
+              <label>单次超时(秒)</label>
+              <input id="timeout" type="number" min="3" max="30" value="10" />
+            </div>
+            <div class="field">
+              <label>本批最多测</label>
+              <input id="limit" type="number" min="1" max="2000" value="200" />
+            </div>
+            <div class="field">
+              <label>测活模型</label>
+              <input id="model" value="gpt-4o-mini" />
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button class="btn btn-primary" id="btnCheckPending">测 pending 并入库</button>
+            <button class="btn btn-ok" id="btnCheckSelected">测勾选并入库</button>
+            <button class="btn btn-ok" id="btnEnableProxy">勾选启用代理池→CC Switch</button>
+            <button class="btn btn-ghost" id="btnPromote">仅晋升 alive → 活跃库</button>
+            <button class="btn btn-ghost" id="btnSyncCc">同步启用线路到 CC Switch</button>
+            <button class="btn btn-danger" id="btnDelDead">删除死亡/鉴权（不含 no_quota/client）</button>
+            <button class="btn btn-danger" id="btnDelSelected">删除勾选</button>
+            <span class="view-toggle">
+              <button class="btn btn-ghost btn-sm active" id="btnViewList" type="button">小条目</button>
+              <button class="btn btn-ghost btn-sm" id="btnViewCard" type="button">卡片</button>
+            </span>
+            <button class="btn btn-ghost" id="btnRefresh">刷新</button>
+          </div>
+          <div class="opts" style="margin-top:10px">
+            <div class="field">
+              <label>监测间隔(秒)</label>
+              <input id="monInterval" type="number" min="30" max="3600" value="120" />
+            </div>
+            <div class="field">
+              <label>监测并发</label>
+              <input id="monWorkers" type="number" min="1" max="50" value="12" />
+            </div>
+            <div class="field full">
+              <label>自动监测（测速→更新延迟→快切最优→CC Switch 故障切换）</label>
+              <div class="toolbar" style="margin-top:0">
+                <button class="btn btn-primary btn-sm" id="btnMonStart">启动监测</button>
+                <button class="btn btn-danger btn-sm" id="btnMonStop">停止监测</button>
+                <button class="btn btn-ghost btn-sm" id="btnMonStatus">刷新监测状态</button>
+              </div>
+            </div>
+          </div>
+          <div class="hint" id="runHint">流程：导入 → 测速入库 → 勾选启用代理池 → 同步 CC Switch → 启动自动监测快切。</div>
+          <div class="hint" id="monHint">监测：未启动</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:14px">
+      <div class="card-hd">
+        <h2>③ 账户列表</h2>
+        <span class="sub" id="pageInfo">—</span>
+      </div>
+      <div class="card-bd">
+        <div class="filters">
+          <button class="btn btn-ghost btn-sm" id="btnSelPage" type="button">勾选本页</button>
+          <button class="btn btn-ghost btn-sm" id="btnSelAllPages" type="button">勾选所有分页</button>
+          <button class="btn btn-ok btn-sm" id="btnSelUsable" type="button">勾选可用(活跃+无额度)</button>
+          <button class="btn btn-ghost btn-sm" id="btnSelClear" type="button">清空勾选</button>
+          <label style="display:none"><input type="checkbox" class="chk" id="chkAll" /> 全选本页</label>
+          <select id="filterStatus">
+            <option value="">全部状态</option>
+            <option value="pending">pending</option>
+            <option value="alive">alive</option>
+            <option value="no_quota">no_quota</option>
+            <option value="auth">auth</option>
+            <option value="client">client(客户端头/版本，非号死)</option>
+            <option value="dead">dead</option>
+          </select>
+          <select id="filterPlatform">
+            <option value="">全部平台</option>
+          </select>
+          <input id="filterQ" placeholder="搜索 email/name/base" style="min-width:180px" />
+          <button class="btn btn-ghost btn-sm" id="btnFilter">筛选</button>
+        </div>
+        <div class="list-view" id="list"><div class="empty">加载中…</div></div>
+        <div class="pager">
+          <div class="info" id="pagerText">第 1 页</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" id="btnFirst">首页</button>
+            <button class="btn btn-ghost btn-sm" id="btnPrev">上一页</button>
+            <button class="btn btn-ghost btn-sm" id="btnNext">下一页</button>
+            <button class="btn btn-ghost btn-sm" id="btnLast">末页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>专表 account_pool · 与活跃/离线库分离 · 高并发测活后可晋升到活跃库再同步 CC Switch</footer>
+  </div>
+  <script src="/shared/utils.js"></script>
+  <script src="pool.js"></script>
+</body>
+</html>

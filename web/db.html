@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>库管理 · 活跃 / 离线</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    :root {
+      --bg:#0b1020; --panel:#121a2f; --panel-2:#18233d; --border:#2a3757;
+      --text:#e8eefc; --muted:#93a0bf; --accent:#5b8cff; --accent-2:#7c5cff;
+      --ok:#22c55e; --ok-bg:rgba(34,197,94,.12); --fail:#ef4444; --fail-bg:rgba(239,68,68,.12);
+      --warn:#f59e0b; --warn-bg:rgba(245,158,11,.12);
+      --shadow:0 18px 50px rgba(0,0,0,.35); --radius:16px;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:var(--sans);color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%,rgba(91,140,255,.22),transparent 55%),
+        radial-gradient(900px 500px at 100% 0%,rgba(124,92,255,.18),transparent 50%),
+        var(--bg);
+      min-height:100vh;
+    }
+    .wrap{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
+    header{display:flex;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap;align-items:flex-start}
+    h1{margin:0 0 6px;font-size:24px}
+    .sub{color:var(--muted);font-size:13px;line-height:1.5}
+    a.link{color:#b7ccff;text-decoration:none;border:1px solid var(--border);padding:8px 12px;border-radius:999px;font-size:12px}
+    a.link:hover{background:rgba(255,255,255,.04)}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.03);color:var(--muted);font-size:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+    .dot.off{background:var(--fail);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+    .dot.busy{background:var(--warn);box-shadow:0 0 0 4px rgba(245,158,11,.15);animation:pulse 1s infinite}
+    @keyframes pulse{50%{opacity:.45}}
+    .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+    .tab{
+      border:1px solid var(--border);background:var(--panel);color:var(--muted);
+      border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;
+    }
+    .tab.active{color:#fff;border-color:rgba(91,140,255,.5);background:linear-gradient(135deg,rgba(91,140,255,.25),rgba(124,92,255,.2))}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%),var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+    .card-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.12);flex-wrap:wrap}
+    .card-hd h2{margin:0;font-size:14px}
+    .card-bd{padding:14px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .btn{appearance:none;border:0;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#fff}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 8px 24px rgba(91,140,255,.28)}
+    .btn-ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:#86efac}
+    .btn-danger{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.35);color:#fca5a5}
+    .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn-sm{padding:5px 10px;font-size:11px;border-radius:8px}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+    @media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:10px}
+    .stat .k{color:var(--muted);font-size:11px;margin-bottom:4px}
+    .stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+    .stat.ok .v{color:var(--ok)}.stat.fail .v{color:var(--fail)}.stat.warn .v{color:var(--warn)}
+    .opts{display:flex;flex-wrap:wrap;gap:10px 14px;margin:0 0 12px;color:var(--muted);font-size:12px;align-items:center}
+    .opts label{display:inline-flex;align-items:center;gap:6px}
+    .opts input[type=number],.opts input[type=text],.opts select{
+      border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);
+      padding:6px 8px;font-family:var(--mono);font-size:12px;
+    }
+    .opts input[type=number]{width:70px}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .row{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:12px}
+    .row.pass{border-color:rgba(34,197,94,.35);background:linear-gradient(90deg,var(--ok-bg),transparent 55%),var(--panel-2)}
+    .row.fail{border-color:rgba(239,68,68,.35);background:linear-gradient(90deg,var(--fail-bg),transparent 55%),var(--panel-2)}
+    .row.no-quota{border-color:rgba(251,191,36,.4);background:linear-gradient(90deg,rgba(251,191,36,.1),transparent 55%),var(--panel-2)}
+    .row.running{border-color:rgba(245,158,11,.4);background:linear-gradient(90deg,var(--warn-bg),transparent 55%),var(--panel-2)}
+    .row-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .row-title{font-weight:600;font-size:13px;word-break:break-all}
+    .pill{font-size:11px;font-weight:700;border-radius:999px;padding:4px 8px;flex:0 0 auto}
+    .pill.pass{color:var(--ok);background:var(--ok-bg)}
+    .pill.fail{color:var(--fail);background:var(--fail-bg)}
+    .pill.no-quota{color:#fbbf24;background:rgba(251,191,36,.15)}
+    .pill.idle{color:#94a3b8;background:rgba(148,163,184,.12)}
+    .pill.running{color:var(--warn);background:var(--warn-bg)}
+    .pill.offline{color:#fda4af;background:rgba(251,113,133,.12)}
+    .row-meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--muted);font-size:12px;font-family:var(--mono);align-items:center}
+    .speed{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;border:1px solid var(--border);background:rgba(0,0,0,.2);font-variant-numeric:tabular-nums}
+    .speed.fast{color:#86efac;border-color:rgba(34,197,94,.35);background:var(--ok-bg)}
+    .speed.mid{color:#fcd34d;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.12)}
+    .speed.slow{color:#fca5a5;border-color:rgba(239,68,68,.35);background:var(--fail-bg)}
+    .row-msg{margin-top:8px;font-size:12px;line-height:1.45;word-break:break-all;color:#ffb4b4}
+    .row.pass .row-msg{color:#a7f3d0}
+    .row.no-quota .row-msg{color:#fcd34d}
+    .row-reply{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.25);color:#dbe7ff;font-size:12px;line-height:1.45;word-break:break-word;white-space:pre-wrap}
+    .tag{display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(91,140,255,.15);color:#b7ccff;font-size:11px;margin-right:6px}
+    .selects{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .selects select{
+      min-width:180px;max-width:100%;
+      border:1px solid var(--border);border-radius:8px;background:#0f1730;
+      color:var(--text);padding:7px 8px;font-family:var(--mono);font-size:12px;outline:none;
+    }
+    .selects .hint{color:var(--muted);font-size:11px}
+    .acts{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:14px}
+    .pager .info{color:var(--muted);font-size:12px}
+    .pager .btns{display:flex;gap:6px;flex-wrap:wrap}
+    .empty{color:#66758f;padding:24px;text-align:center;font-size:13px}
+    .chk{width:16px;height:16px;accent-color:#5b8cff}
+    footer{margin-top:16px;color:var(--muted);font-size:12px;text-align:center}
+
+    .stat.clickable{cursor:pointer;transition:border-color .15s}
+    .stat.clickable:hover{border-color:rgba(91,140,255,.55)}
+    .stat.clickable.active{border-color:rgba(91,140,255,.8);box-shadow:0 0 0 2px rgba(91,140,255,.2)}
+    .view-toggle{display:inline-flex;gap:4px;margin-left:8px}
+    .view-toggle .btn.active{background:rgba(91,140,255,.2);border-color:rgba(91,140,255,.5)}
+    .card-view{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+    .list-view{display:flex;flex-direction:column;gap:8px}
+    .tile{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+    .tile.pass{border-color:rgba(34,197,94,.35)}
+    .tile.fail,.tile.no-quota,.tile.no_quota{border-color:rgba(239,68,68,.35)}
+    .tile-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .tile-title{font-weight:600;font-size:13px;word-break:break-all}
+    .tile-body{color:var(--muted);font-size:12px;font-family:var(--mono);line-height:1.5}
+    .tile-acts{display:flex;flex-wrap:wrap;gap:6px}
+    .drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;display:none}
+    .drawer-mask.show{display:block}
+    .drawer{position:fixed;top:0;right:0;height:100vh;width:min(440px,100vw);z-index:100;background:var(--panel);border-left:1px solid var(--border);box-shadow:-20px 0 50px rgba(0,0,0,.4);display:none;flex-direction:column}
+    .drawer.show{display:flex}
+    .drawer-hd{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .drawer-hd h3{margin:0;font-size:15px}
+    .drawer-bd{padding:14px 16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+    .drawer-ft{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap}
+    .chat-log{flex:1;min-height:220px;max-height:45vh;overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);padding:10px;display:flex;flex-direction:column;gap:8px}
+    .bubble{max-width:92%;padding:8px 10px;border-radius:12px;font-size:12.5px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+    .bubble.user{align-self:flex-end;background:rgba(91,140,255,.2);border:1px solid rgba(91,140,255,.3)}
+    .bubble.assistant{align-self:flex-start;background:rgba(255,255,255,.05);border:1px solid var(--border)}
+    .bubble .meta{display:block;color:var(--muted);font-size:10px;margin-bottom:4px;font-family:var(--mono)}
+    .field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+    .field select,.field input,.field textarea{width:100%;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);color:var(--text);padding:9px 10px;font-family:var(--mono);font-size:12px;outline:none}
+    .field textarea{min-height:72px;resize:vertical;font-family:var(--sans)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>库管理</h1>
+        <div class="sub">活跃库 / 离线库 · 协议+模型下拉并记住默认 · 延迟记录 · 可互相迁移</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <a class="link" href="/" target="_blank" rel="noopener">测活台</a>
+        <a class="link" href="/pool" target="_blank" rel="noopener">账户池</a>
+        <a class="link" href="/store" target="_blank" rel="noopener">入库库</a>
+        <div class="badge">
+          <span class="dot off" id="serverDot"></span>
+          <span id="serverText">检测后端…</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-pool="active" id="tabActive">活跃库 (0)</button>
+      <button class="tab" data-pool="offline" id="tabOffline">离线库 (0)</button>
+    </div>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2 id="listTitle">活跃库列表</h2>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="btnRetestPage">一键测活本页</button>
+          <button class="btn btn-ok" id="btnMigrateSelected">勾选迁移到另一库</button>
+          <button class="btn btn-danger" id="btnDeleteSelected">删除勾选</button>
+          <span class="view-toggle">
+            <button class="btn btn-ghost btn-sm active" id="btnViewList" type="button">小条目</button>
+            <button class="btn btn-ghost btn-sm" id="btnViewCard" type="button">卡片</button>
+          </span>
+          <button class="btn btn-ghost" id="btnRefresh">刷新</button>
+          <button class="btn btn-ghost" id="btnCopyPage">复制本页</button>
+        </div>
+      </div>
+      <div class="card-bd">
+        <div class="stats">
+          <div class="stat clickable" data-stat="total" title="点击勾选本库全部"><div class="k">本库总数</div><div class="v" id="statTotal">0</div></div>
+          <div class="stat clickable" data-stat="page" title="点击勾选本页"><div class="k">本页</div><div class="v" id="statPage">0</div></div>
+          <div class="stat ok clickable" data-stat="ok" title="点击勾选本页可用并置顶"><div class="k">本页可用</div><div class="v" id="statOk">0</div></div>
+          <div class="stat fail clickable" data-stat="fail" title="点击勾选本页失败并置顶"><div class="k">本页失败</div><div class="v" id="statFail">0</div></div>
+          <div class="stat warn clickable" data-stat="sel" title="点击把已勾选置顶"><div class="k">已勾选</div><div class="v" id="statSel">0</div></div>
+        </div>
+
+        <div class="opts">
+          <button class="btn btn-ghost btn-sm" id="btnSelPage" type="button">勾选本页</button>
+          <button class="btn btn-ghost btn-sm" id="btnSelAllPages" type="button">勾选所有分页</button>
+          <button class="btn btn-ok btn-sm" id="btnSelUsable" type="button">勾选可用(活跃+无额度)</button>
+          <button class="btn btn-ghost btn-sm" id="btnSelClear" type="button">清空勾选</button>
+          <label style="display:none"><input type="checkbox" id="chkAll" class="chk" /> 全选本页</label>
+          <label>并发 <input id="workers" type="number" min="1" max="20" value="4" /></label>
+          <label>超时秒 <input id="timeout" type="number" min="5" max="120" value="30" /></label>
+          <label>提示词 <input id="prompt" type="text" value="只回复一个字：好" style="width:180px" /></label>
+          <label><input type="checkbox" id="doModels" checked /> 含模型列表</label>
+          <label><input type="checkbox" id="doChat" checked /> 对话测试</label>
+        </div>
+
+        <div class="list" id="list"><div class="empty">加载中…</div></div>
+
+        <div class="pager">
+          <div class="info" id="pageInfo">第 1 / 1 页</div>
+          <div class="btns">
+            <button class="btn btn-ghost btn-sm" id="btnFirst">首页</button>
+            <button class="btn btn-ghost btn-sm" id="btnPrev">上一页</button>
+            <button class="btn btn-ghost btn-sm" id="btnNext">下一页</button>
+            <button class="btn btn-ghost btn-sm" id="btnLast">末页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>字段：支持协议 / 支持模型 / 默认协议 / 默认模型 / 延迟 · 活跃↔离线可迁移 · api_live.db</footer>
+  </div>
+  
+    <div class="drawer-mask" id="chatMask"></div>
+    <aside class="drawer" id="chatDrawer">
+      <div class="drawer-hd">
+        <div>
+          <h3>定义测试 · 持续对话</h3>
+          <div class="sub" id="chatTarget" style="margin-top:4px">-</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" id="btnChatClose">关闭</button>
+      </div>
+      <div class="drawer-bd">
+        <div class="field"><label>协议</label><select id="chatMode"></select></div>
+        <div class="field"><label>模型</label><select id="chatModel"></select></div>
+        <div class="field"><label>或手填模型</label><input id="chatModelCustom" placeholder="留空则用下拉选择" /></div>
+        <div class="field"><label>对话记录</label><div class="chat-log" id="chatLog"><div class="empty" style="padding:16px">发送消息开始测试</div></div></div>
+        <div class="field"><label>发送内容</label><textarea id="chatInput" placeholder="输入要发送的内容…"></textarea></div>
+        <div class="sub" id="chatStatus">就绪</div>
+      </div>
+      <div class="drawer-ft">
+        <button class="btn btn-primary" type="button" id="btnChatSend">发送</button>
+        <button class="btn btn-ghost" type="button" id="btnChatClear">清空对话</button>
+        <button class="btn btn-ghost" type="button" id="btnChatSaveDefaults">记为默认协议/模型</button>
+      </div>
+    </aside>
+
+  <script src="/shared/utils.js"></script>
+  <script src="db.js"></script>
+</body>
+</html>

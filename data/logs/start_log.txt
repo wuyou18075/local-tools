@@ -1,0 +1,5 @@
+==== 2026/08/01 ÷‹¡˘  7:01:01.22 start ==== 
+CD=G:\test
+ENV TYPE=1 OPEN_BROWSER=
+Python 3.14.6
+TYPE=1 OPEN_BROWSER=
