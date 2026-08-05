@@ -3305,6 +3305,22 @@ class Handler(BaseHTTPRequestHandler):
             if not bool(body.get("confirm")):
                 self._json(400, {"ok": False, "message": "需要 confirm=true"})
                 return
+            self._json(
+                200,
+                api_ccswitch.remove_api_live_providers(str(body.get("db_path") or "")),
+            )
+            return
+
+        if path == "/api/ccswitch/delete":
+            ids = body.get("ids") or body.get("provider_ids") or []
+            if not isinstance(ids, list) or not ids:
+                self._json(400, {"ok": False, "message": "缺少 ids 列表"})
+                return
+            self._json(
+                200,
+                api_ccswitch.delete_providers(ids, str(body.get("db_path") or "")),
+            )
+            return
 
         if path == "/api/claude_desktop/save":
             self._json(

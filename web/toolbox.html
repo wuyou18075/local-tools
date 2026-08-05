@@ -73,6 +73,44 @@
 
     .hidden{display:none!important}
     .footer-mini{color:var(--muted);font-size:12px;text-align:center;padding:18px}
+
+    /* 设置按钮 */
+    .settings-btn{
+      appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+      width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:17px;line-height:1;
+      display:grid;place-items:center;transition:.15s ease;font-family:inherit;
+    }
+    .settings-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+    /* 设置模态框 */
+    .modal-mask{
+      position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);
+      display:none;align-items:center;justify-content:center;
+    }
+    .modal-mask.show{display:flex}
+    .modal{
+      width:min(520px,92vw);max-height:80vh;overflow:auto;
+      background:var(--panel);border:1px solid var(--border);border-radius:16px;
+      box-shadow:var(--shadow);padding:22px;
+    }
+    .modal h3{margin:0 0 6px;font-size:17px}
+    .modal .sub{color:var(--muted);font-size:12.5px;margin:0 0 16px;line-height:1.6}
+    .modal .item{
+      display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;
+      border:1px solid transparent;transition:.12s ease;font-size:13.5px;
+    }
+    .modal .item:hover{background:var(--panel-2)}
+    .modal .item input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent)}
+    .modal .item .label{flex:1}
+    .modal .item.locked{opacity:.5;cursor:not-allowed}
+    .modal .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+    .modal .btn{
+      appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+      padding:8px 16px;border-radius:10px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s ease;
+    }
+    .modal .btn:hover{border-color:var(--accent)}
+    .modal .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-color:transparent}
+
     @media(max-width:640px){
       .nav{gap:6px;padding:8px 10px}
       .nav-item{padding:7px 10px;font-size:12px}
@@ -105,6 +143,7 @@
       <option value="forest" selected>少女粉</option>
       <option value="light">日间浅</option>
     </select>
+    <button class="settings-btn" id="settingsBtn" title="设置菜单显示">⚙️</button>
   </nav>
 
   <div class="stage">
@@ -158,6 +197,19 @@
       <div class="footer-mini">本地服务 127.0.0.1:8765 · 关闭黑窗口停止全部服务</div>
     </div>
     <iframe id="toolFrame" class="hidden" referrerpolicy="no-referrer"></iframe>
+  </div>
+
+  <!-- 设置模态框 -->
+  <div class="modal-mask" id="settingsMask">
+    <div class="modal">
+      <h3>菜单显示设置</h3>
+      <p class="sub">取消勾选的菜单项将立即隐藏，下次打开工具箱也不再显示。"首页"不可隐藏。</p>
+      <div id="settingsList"></div>
+      <div class="btns">
+        <button class="btn" id="settingsReset">全部显示</button>
+        <button class="btn primary" id="settingsClose">完成</button>
+      </div>
+    </div>
   </div>
 
   <script src="/shared/utils.js"></script>
@@ -231,11 +283,96 @@
       $("themeSel").addEventListener("change", function () {
         setTheme($("themeSel").value);
       });
+      // 设置按钮
+      $("settingsBtn").addEventListener("click", openSettings);
+      $("settingsClose").addEventListener("click", closeSettings);
+      $("settingsReset").addEventListener("click", resetSettings);
+      $("settingsMask").addEventListener("click", function (e) {
+        if (e.target === $("settingsMask")) closeSettings();
+      });
       var init = "home";
       try { var h = (location.hash || "").replace("#", ""); if (h && VIEWS[h]) init = h; } catch (e) {}
+      applyHiddenViews();
+      // 如果初始 view 被隐藏，退回首页
+      if (isHidden(init) && init !== "home") init = "home";
       switchView(init);
       refreshStatus();
       setInterval(refreshStatus, 8000);
+    }
+
+    // ===== 菜单显示设置 =====
+    var HIDDEN_KEY = "toolbox_hidden_views";
+    // 首页不可隐藏
+    var ALWAYS_ON = { home: true };
+
+    function getHidden() {
+      try { return JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function setHidden(arr) {
+      try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+    function isHidden(view) {
+      return getHidden().indexOf(view) >= 0;
+    }
+    function applyHiddenViews() {
+      var hidden = getHidden();
+      document.querySelectorAll(".nav-item[data-view]").forEach(function (b) {
+        var v = b.getAttribute("data-view");
+        b.classList.toggle("hidden", hidden.indexOf(v) >= 0 && !ALWAYS_ON[v]);
+      });
+      document.querySelectorAll(".card[data-view]").forEach(function (c) {
+        var v = c.getAttribute("data-view");
+        c.classList.toggle("hidden", hidden.indexOf(v) >= 0 && !ALWAYS_ON[v]);
+      });
+    }
+    function openSettings() {
+      var list = $("settingsList");
+      list.innerHTML = "";
+      var hidden = getHidden();
+      Object.keys(VIEWS).forEach(function (v) {
+        if (v === "discoursecdn") return; // 别名，跳过
+        var label = v;
+        // 取 nav 文本作为可读名
+        var btn = document.querySelector('.nav-item[data-view="' + v + '"]');
+        if (btn) label = btn.textContent.trim();
+        var row = document.createElement("label");
+        row.className = "item" + (ALWAYS_ON[v] ? " locked" : "");
+        var checked = hidden.indexOf(v) < 0; // 显示=勾选
+        row.innerHTML =
+          '<input type="checkbox" data-view="' + v + '" ' +
+          (checked ? "checked" : "") +
+          (ALWAYS_ON[v] ? " disabled" : "") + ">" +
+          '<span class="label">' + label + "</span>";
+        if (!ALWAYS_ON[v]) {
+          row.querySelector("input").addEventListener("change", function (e) {
+            toggleView(v, e.target.checked);
+          });
+        }
+        list.appendChild(row);
+      });
+      $("settingsMask").classList.add("show");
+    }
+    function closeSettings() {
+      $("settingsMask").classList.remove("show");
+    }
+    function toggleView(view, show) {
+      var arr = getHidden();
+      var i = arr.indexOf(view);
+      if (show) {
+        if (i >= 0) arr.splice(i, 1);
+      } else {
+        if (i < 0) arr.push(view);
+      }
+      setHidden(arr);
+      applyHiddenViews();
+      // 如果当前正在看被隐藏的页面，退回首页
+      var cur = (location.hash || "").replace("#", "");
+      if (!show && cur === view) switchView("home");
+    }
+    function resetSettings() {
+      setHidden([]);
+      applyHiddenViews();
+      openSettings();
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);

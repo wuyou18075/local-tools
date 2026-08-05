@@ -19,14 +19,22 @@
     .nav a{color:var(--text);text-decoration:none;border:1px solid var(--border);padding:5px 10px;border-radius:999px;font-size:12px;margin-left:4px}
     .nav a:hover,.nav a.on{background:var(--panel-2)}
     .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:0 0 auto}
-    .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--border);border-radius:999px;background:var(--panel);font-size:12px;color:var(--muted)}
-    .pill b{color:var(--text);font-weight:700}
-    .btn{appearance:none;border:0;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);font-size:12px;color:var(--muted);transition:border-color .15s,background .15s}
+    .pill:hover{border-color:rgba(91,140,255,.3)}
+    .pill b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+    .btn{appearance:none;border:0;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));transition:transform .1s,box-shadow .15s,filter .15s,background .15s}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(91,140,255,.3);filter:brightness(1.08)}
+    .btn:active{transform:translateY(0)}
     .btn.g{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn.g:hover{background:var(--panel-2);box-shadow:0 4px 10px rgba(0,0,0,.16);filter:none}
     .btn.ok{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.35);color:var(--ok)}
-    .btn.d{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:var(--fail)}
+    .btn.ok:hover{background:rgba(34,197,94,.26);box-shadow:0 4px 12px rgba(34,197,94,.18);filter:none}
+    .btn.d{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:var(--fail);margin-left:6px;position:relative}
+    .btn.d::before{content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%);height:18px;width:1px;background:var(--border)}
+    .btn.d:hover{background:rgba(239,68,68,.22);box-shadow:0 4px 12px rgba(239,68,68,.2);filter:none}
     .btn.sm{padding:4px 8px;font-size:11px;border-radius:7px}
-    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn.sm::before{display:none}
+    .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;filter:none}
     .fold{border:1px solid var(--border);border-radius:12px;background:var(--panel);flex:0 0 auto;overflow:hidden}
     .fold>summary{list-style:none;cursor:pointer;padding:8px 12px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px;user-select:none}
     .fold>summary::-webkit-details-marker{display:none}
@@ -40,13 +48,45 @@
     .path-item{border:1px solid var(--border);border-radius:8px;padding:6px 8px;cursor:pointer;background:var(--panel-2);font-size:12px}
     .path-item.on{border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
     .path-item .p{color:var(--muted);font:11px var(--mono);word-break:break-all;margin-top:2px}
-    .main{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;background:var(--panel);overflow:hidden}
+    .main-row{flex:1;min-height:0;display:flex;gap:10px}
+    .main{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+    .log-panel{flex:0 0 380px;min-width:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+    .log-hd{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);gap:8px;flex:0 0 auto;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent)}
+    .log-hd .ttl{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);font-size:13px}
+    .log-hd .ttl .ld{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(34,197,94,.6),0 0 0 3px rgba(34,197,94,.15);animation:logpulse 2.4s infinite}
+    @keyframes logpulse{0%,100%{opacity:1}50%{opacity:.55}}
+    .log-body{flex:1;overflow:auto;padding:8px 10px;font:12px/1.6 var(--mono);background:#000}
+    .log-line{display:flex;align-items:flex-start;gap:6px;padding:5px 8px;border-radius:7px;margin-bottom:3px;border-left:3px solid transparent;transition:background .12s}
+    .log-line:hover{background:rgba(255,255,255,.035)}
+    .log-line .ts{color:var(--muted);opacity:.45;font-size:10px;flex:0 0 auto;padding-top:1px;font-variant-numeric:tabular-nums}
+    .log-line .tag{flex:0 0 auto;display:inline-block;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.3px;background:var(--panel-2);color:var(--muted);border:1px solid var(--border);min-width:34px;text-align:center}
+    .log-line .ic{flex:0 0 auto;font-weight:900;font-size:13px;width:13px;text-align:center;line-height:1.4}
+    .log-line .txt{flex:1;min-width:0;word-break:break-word;color:var(--text)}
+    .log-line[data-tag="可达"] .tag{color:#7dd3fc;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.3)}
+    .log-line[data-tag="key"] .tag{color:#c4b5fd;background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.3)}
+    .log-line[data-tag="通话"] .tag{color:#6ee7b7;background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3)}
+    .log-line[data-tag="删除"] .tag{color:#fda4af;background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.3)}
+    .log-line[data-tag="批量"] .tag,.log-line[data-tag="完成"] .tag{color:#cbd5e1;background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3)}
+    .log-line.l-pass{border-left-color:var(--ok)}
+    .log-line.l-pass .ic{color:var(--ok)}
+    .log-line.l-pass .txt{color:#bbf7d0}
+    .log-line.l-fail{border-left-color:var(--fail);background:rgba(239,68,68,.05)}
+    .log-line.l-fail .ic{color:var(--fail)}
+    .log-line.l-fail .txt{color:#fecaca}
+    .log-line.l-run{border-left-color:var(--warn)}
+    .log-line.l-run .ic{color:var(--warn)}
+    .log-line.l-run .txt{color:#fde68a}
+    .log-line.l-info{border-left-color:rgba(148,163,184,.4)}
+    .log-line.l-info .ic{color:var(--muted)}
+    .log-empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:12px;font-family:var(--sans);line-height:1.6}
+    .log-empty::before{content:"";display:block;width:38px;height:38px;margin:0 auto 12px;border:2px dashed var(--border);border-radius:50%;opacity:.5}
+    @media(max-width:980px){.main-row{flex-direction:column}.log-panel{flex:0 0 240px}.log-panel .log-body{min-height:160px}}
     .main-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--border)}
     .main-hd h2{margin:0;font-size:13px}
     .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .tools input,.tools select{border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);padding:6px 8px;font:12px var(--mono)}
     .list{flex:1;overflow:auto;padding:6px}
-    .row{display:flex;gap:10px;align-items:flex-start;padding:10px;border-bottom:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
+    .row{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-bottom:1px solid color-mix(in srgb,var(--border) 70%,transparent);transition:background .12s}
     .row:hover{background:var(--panel-2)}
     .row.cur{background:color-mix(in srgb,var(--accent) 10%,var(--panel-2));border-left:3px solid var(--accent)}
     .chk{padding-top:2px}
@@ -81,20 +121,11 @@
     <header>
       <div class="brand">
         <h1>CC Switch · Claude Code</h1>
-        <div class="badge"><span class="dot off" id="serverDot"></span><span id="serverText">检测…</span></div>
-        <div class="pill">CC Switch <b id="gwPill">—</b></div>
+<div class="pill">CC Switch <b id="gwPill">—</b></div>
         <div class="pill">当前 <b id="enPill">0</b></div>
         <div class="pill">配置 <b id="totalPill">0</b></div>
       </div>
-      <div class="nav">
-        <a href="/upstream-cache">上游缓存</a>
-        <a href="/">测活台</a>
-        <a href="/claude-desktop">Claude Desktop</a>
-        <a class="on" href="/claude-code">Claude Code</a>
-        <a href="/gateway">网关</a>
-        <a href="http://127.0.0.1:8760/">工具箱</a>
-      </div>
-    </header>
+</header>
 
     <div class="bar">
       <button class="btn" id="btnRefresh" type="button">刷新列表</button>
@@ -102,6 +133,7 @@
       <button class="btn g" id="btnReachSel" type="button">测可达(勾选)</button>
       <button class="btn g" id="btnKeySel" type="button">测 Key(勾选)</button>
       <button class="btn" id="btnChatSel" type="button">测通话(勾选)</button>
+      <button class="btn d" id="btnDeleteSel" type="button">删除勾选</button>
       <button class="btn g" id="btnTestLive" type="button">去测活台</button>
       <span class="status" id="actionStatus">就绪 · 三测：可达 / Key / 通话（JSON模型+类型，通一个即成功）</span>
     </div>
@@ -120,20 +152,29 @@
       </div>
     </details>
 
-    <div class="main">
-      <div class="main-hd">
-        <h2>Claude Code 配置列表</h2>
-        <div class="tools">
-          <input id="q" placeholder="搜索 名称 / url / key / 模型" style="min-width:180px" />
-          <select id="filterEn">
-            <option value="">全部</option>
-            <option value="1">仅当前</option>
-            <option value="0">非当前</option>
-          </select>
-          <label class="inline"><input type="checkbox" id="chkAll" /> 本页全选</label>
+    <div class="main-row">
+      <div class="main">
+        <div class="main-hd">
+          <h2>Claude Code 配置列表</h2>
+          <div class="tools">
+            <input id="q" placeholder="搜索 名称 / url / key / 模型" style="min-width:180px" />
+            <select id="filterEn">
+              <option value="">全部</option>
+              <option value="1">仅当前</option>
+              <option value="0">非当前</option>
+            </select>
+            <label class="inline"><input type="checkbox" id="chkAll" /> 本页全选</label>
+          </div>
         </div>
+        <div class="list" id="list"><div class="empty">加载中…</div></div>
       </div>
-      <div class="list" id="list"><div class="empty">加载中…</div></div>
+      <aside class="log-panel">
+        <div class="log-hd">
+          <span class="ttl"><span class="ld"></span>测试日志</span>
+          <button class="btn g sm" id="btnClearLog" type="button">清空</button>
+        </div>
+        <div class="log-body" id="logBody"><div class="log-empty">就绪 · 三测（可达/Key/通话）会在此显示日志</div></div>
+      </aside>
     </div>
   </div>
   <script>window.CCS_APP_TYPE="claude";window.CCS_PAGE_TITLE="Claude Code";</script>

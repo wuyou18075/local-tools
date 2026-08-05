@@ -396,12 +396,15 @@
       it._probe_status = "";
       setStatus(displayName(it) + " · 可达: " + it._reach_message, ok);
       renderList();
+      const ms = it._reach_ms ? " · " + Math.round(it._reach_ms) + "ms" : "";
+      logMsg("可达", (ok ? "✓ " : "✗ ") + displayName(it) + " · " + it._reach_message + ms, ok ? "pass" : "fail");
     } catch (e) {
       it._reach_status = "fail";
       it._reach_message = e.message || "失败";
       it._probe_status = "";
       setStatus(it._reach_message, false);
       renderList();
+      logMsg("可达", "✗ " + displayName(it) + " · " + (e.message || "失败"), "fail");
     }
   }
 
@@ -434,12 +437,16 @@
       it._probe_status = "";
       setStatus(displayName(it) + " · Key: " + it._key_message, st === "pass");
       renderList();
+      const ms = it._key_ms ? " · " + Math.round(it._key_ms) + "ms" : "";
+      const ic = it._key_status === "pass" ? "✓ " : it._key_status === "unknown" ? "· " : "✗ ";
+      logMsg("Key", ic + displayName(it) + " · " + it._key_message + ms, it._key_status === "pass" ? "pass" : (it._key_status === "unknown" ? "info" : "fail"));
     } catch (e) {
       it._key_status = "fail";
       it._key_message = e.message || "失败";
       it._probe_status = "";
       setStatus(it._key_message, false);
       renderList();
+      logMsg("Key", "✗ " + displayName(it) + " · " + (e.message || "失败"), "fail");
     }
   }
 
@@ -574,21 +581,36 @@
       it._probe_status = "";
       setStatus(displayName(it) + " · 通话: " + it._chat_message, ok);
       renderList();
+      const ms = it._chat_ms ? " · " + Math.round(it._chat_ms) + "ms" : "";
+      const ic = ok ? "✓ " : unknown ? "· " : "✗ ";
+      logMsg("通话", ic + displayName(it) + " · " + it._chat_message + ms, ok ? "pass" : (unknown ? "info" : "fail"));
     } catch (e) {
       it._chat_status = "fail";
       it._chat_message = e.message || "失败";
       it._probe_status = "";
       setStatus(it._chat_message, false);
       renderList();
+      logMsg("通话", "✗ " + displayName(it) + " · " + (e.message || "失败"), "fail");
     }
   }
 
-  async function batchRun(fn) {
+  async function batchRun(fn, label) {
     const ids = selIds();
     if (!ids.length) return alert("请先勾选");
+    if (label) logMsg("批量", "→ " + label + " · 共 " + ids.length + " 条", "info");
+    const t0 = Date.now();
+    let ok = 0, bad = 0;
     for (const id of ids) {
+      const it = findItem(id);
       // eslint-disable-next-line no-await-in-loop
       await fn(id);
+      const after = it ? (it._chat_status || it._key_status || it._reach_status || "") : "";
+      if (after === "pass") ok++;
+      else if (after === "fail") bad++;
+    }
+    if (label) {
+      const sec = Math.round((Date.now() - t0) / 100) / 10;
+      logMsg("完成", "✓ " + label + " · " + ok + "通过 " + bad + "失败 · " + sec + "s", ok > 0 ? "pass" : "fail");
     }
   }
 
@@ -623,12 +645,75 @@
     await switchTo(ids[0]);
   }
 
+  async function deleteSelected() {
+    const ids = selIds();
+    if (!ids.length) return alert("请先勾选要删除的项");
+    if (!confirm("确认删除勾选的 " + ids.length + " 条 provider？\n（已自动备份 CC Switch 数据库，可在 backups 目录回滚）"))
+      return;
+    logMsg("删除", "→ 删除 " + ids.length + " 条（已备份）", "info");
+    try {
+      const j = await apiJson("/api/ccswitch/delete", {
+        method: "POST",
+        body: { ids: ids, db_path: dbPath || "" },
+      });
+      if (j && j.ok) {
+        selected.clear();
+        if (typeof toast === "function") toast(j.message || "已删除", "ok");
+        const sum = (j.deleted != null ? j.deleted : ids.length) + " 条已删" + (j.skipped ? " · " + j.skipped + " 条跳过" : "");
+        logMsg("删除", "✓ " + sum + (j.backup ? " · 备份 " + j.backup : ""), "pass");
+        await loadList();
+      } else {
+        logMsg("删除", "✗ " + ((j && j.message) || "删除失败"), "fail");
+        alert((j && j.message) || "删除失败");
+      }
+    } catch (e) {
+      logMsg("删除", "✗ " + (e && e.message ? e.message : e), "fail");
+      alert("删除失败: " + (e && e.message ? e.message : e));
+    }
+  }
+
+  function logMsg(tag, text, level) {
+    const box = document.getElementById("logBody");
+    if (!box) return;
+    const empty = box.querySelector(".log-empty");
+    if (empty) empty.remove();
+    const now = new Date();
+    const ts =
+      String(now.getHours()).padStart(2, "0") + ":" +
+      String(now.getMinutes()).padStart(2, "0") + ":" +
+      String(now.getSeconds()).padStart(2, "0");
+    // 解析前缀结果符号 ✓ ✗ · →
+    let icon = "";
+    let rest = String(text || "");
+    const m = /^([✓✗→·])\s?(.*)$/.exec(rest);
+    if (m) { icon = m[1]; rest = m[2]; }
+    const line = document.createElement("div");
+    line.className = "log-line l-" + (level || "info");
+    line.setAttribute("data-tag", String(tag || "").toLowerCase());
+    line.innerHTML =
+      '<span class="ts">' + ts + "</span>" +
+      '<span class="tag">' + escapeHtml(tag || "") + "</span>" +
+      (icon ? '<span class="ic">' + icon + "</span>" : "") +
+      '<span class="txt">' + escapeHtml(rest) + "</span>";
+    box.appendChild(line);
+    while (box.children.length > 500) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function clearLog() {
+    const box = document.getElementById("logBody");
+    if (box) box.innerHTML = '<div class="log-empty">已清空</div>';
+  }
+
   function bind() {
+    const clr = $("btnClearLog");
+    if (clr) clr.onclick = () => clearLog();
     $("btnRefresh").onclick = () => loadList();
     $("btnEnableSel").onclick = () => switchSelectedCurrent();
-    $("btnReachSel").onclick = () => batchRun(testReach);
-    $("btnKeySel").onclick = () => batchRun(testKey);
-    $("btnChatSel").onclick = () => batchRun(testChat);
+    $("btnReachSel").onclick = () => batchRun(testReach, "测可达");
+    $("btnKeySel").onclick = () => batchRun(testKey, "测 Key");
+    $("btnChatSel").onclick = () => batchRun(testChat, "测通话");
+    $("btnDeleteSel").onclick = () => deleteSelected();
     $("btnTestLive").onclick = () => testSelectedToLive();
     if ($("q")) $("q").addEventListener("input", () => renderList());
     if ($("filterEn")) $("filterEn").onchange = () => renderList();

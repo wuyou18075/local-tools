@@ -1,0 +1,15 @@
+# 运行时数据 / 日志
+data/logs/
+data/*.db
+data/*.db-journal
+data/.fuse_hidden*
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 敏感配置
+.env
+
+# 临时文件
+代码审查报告.md

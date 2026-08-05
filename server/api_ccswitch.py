@@ -632,6 +632,53 @@ def remove_api_live_providers(db_path: str = "") -> dict[str, Any]:
         conn.close()
 
 
+def delete_providers(
+    provider_ids: list[str], db_path: str = ""
+) -> dict[str, Any]:
+    """按 provider id 列表批量删除 CC Switch providers（含关联表）。"""
+    p = find_ccswitch_db(db_path)
+    if not p:
+        return {"ok": False, "message": "未找到 CC Switch 数据库"}
+    ids = [str(x).strip() for x in (provider_ids or []) if str(x).strip()]
+    if not ids:
+        return {"ok": False, "message": "未选择要删除的 provider"}
+    try:
+        bak = backup_db(p)
+    except Exception as e:
+        return {"ok": False, "message": f"备份失败: {e}"}
+    conn = sqlite3.connect(str(p))
+    conn.execute("PRAGMA busy_timeout=5000")
+    deleted = 0
+    skipped = 0
+    try:
+        for pid in ids:
+            cur = conn.execute("SELECT 1 FROM providers WHERE id=?", (pid,))
+            if not cur.fetchone():
+                skipped += 1
+                continue
+            conn.execute("DELETE FROM provider_endpoints WHERE provider_id=?", (pid,))
+            try:
+                conn.execute("DELETE FROM provider_health WHERE provider_id=?", (pid,))
+            except Exception:
+                pass
+            conn.execute("DELETE FROM providers WHERE id=?", (pid,))
+            deleted += 1
+        conn.commit()
+        return {
+            "ok": True,
+            "message": f"已删除 {deleted} 条" + (f"，跳过不存在 {skipped}" if skipped else ""),
+            "deleted": deleted,
+            "skipped": skipped,
+            "backup": str(bak),
+            "db_path": str(p),
+        }
+    except Exception as e:
+        conn.rollback()
+        return {"ok": False, "message": f"删除失败: {e}", "backup": str(bak)}
+    finally:
+        conn.close()
+
+
 def _parse_settings(settings_config: Any) -> dict[str, Any]:
     if isinstance(settings_config, dict):
         return settings_config
@@ -745,11 +792,11 @@ def list_claude_providers(
             str(r[0] or "")
             for r in conn.execute("SELECT DISTINCT app_type FROM providers").fetchall()
         }
-        # 匹配 want：精确或模糊
+        # 匹配 want：精确优先（避免子串误匹配，如 "claude" in "claude-desktop"）
         matched = []
         for at in present:
             low = at.lower().replace("_", "-")
-            if low == want or want in low or low in want:
+            if low == want:
                 matched.append(at)
         # 常见别名再扫一遍
         if not matched and want == "claude-desktop":
