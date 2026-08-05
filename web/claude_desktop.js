@@ -385,9 +385,10 @@
     it._reach_message = "检测中…";
     renderList();
     try {
+      const P = readParams();
       const j = await apiJson("/api/check_reach", {
         method: "POST",
-        body: { base_url: c.base_url, timeout: 5 },
+        body: { base_url: c.base_url, timeout: P.timeout },
       });
       const ok = !!(j.ok || j.reach_ok || j.status === "pass");
       it._reach_status = ok ? "pass" : "fail";
@@ -418,13 +419,14 @@
     it._key_message = "用配置 URL+Key 探测中…";
     renderList();
     try {
+      const P = readParams();
       const j = await apiJson("/api/check_key", {
         method: "POST",
         body: {
           base_url: c.base_url,
           api_key: c.api_key,
           protocol: c.protocol || "auto",
-          timeout: 8,
+          timeout: P.timeout,
         },
       });
       // pass / unknown / auth / fail
@@ -482,7 +484,8 @@
     if (!it) return;
     const c = pickCreds(it);
     if (!c.base_url || !c.api_key) return alert("配置缺少 URL 或 Key");
-    const model = c.model;
+    const P = readParams();
+    const model = P.model || c.model;
     if (!model) {
       // 仍允许测：不指定模型时走自动探测
     }
@@ -512,11 +515,11 @@
                 model: model,
                 protocol: mode,
                 mode: mode,
-                timeout: 15,
+                timeout: P.timeout,
                 max_models: 1,
-                prompt: "ping",
-                skip_models: true,
-                skip_chat: false,
+                prompt: P.prompt,
+                skip_models: !P.doModels,
+                skip_chat: !P.doChat,
                 probe_all_modes: false,
                 name: displayName(it),
               },
@@ -548,11 +551,11 @@
               api_key: c.api_key,
               model: model || "",
               protocol: c.protocol || "auto",
-              timeout: 15,
-              max_models: 4,
-              prompt: "ping",
-              skip_models: false,
-              skip_chat: false,
+              timeout: P.timeout,
+              max_models: P.maxModels,
+              prompt: P.prompt,
+              skip_models: !P.doModels,
+              skip_chat: !P.doChat,
               probe_all_modes: true,
               name: displayName(it),
             },
@@ -672,6 +675,23 @@
     }
   }
 
+  function readParams() {
+    const g = (id) => document.getElementById(id);
+    const num = (id, d) => {
+      const v = parseInt((g(id) || {}).value, 10);
+      return isNaN(v) || v < 1 ? d : v;
+    };
+    const txt = (id) => ((g(id) || {}).value || "").trim();
+    return {
+      timeout: num("pTimeout", 12),
+      maxModels: num("pMaxModels", 4),
+      prompt: txt("pPrompt") || "ping",
+      model: txt("pModel"),
+      doModels: !!(g("pDoModels") || {}).checked,
+      doChat: !!(g("pDoChat") || {}).checked,
+    };
+  }
+
   function logMsg(tag, text, level) {
     const box = document.getElementById("logBody");
     if (!box) return;
@@ -709,12 +729,10 @@
     const clr = $("btnClearLog");
     if (clr) clr.onclick = () => clearLog();
     $("btnRefresh").onclick = () => loadList();
-    $("btnEnableSel").onclick = () => switchSelectedCurrent();
     $("btnReachSel").onclick = () => batchRun(testReach, "测可达");
     $("btnKeySel").onclick = () => batchRun(testKey, "测 Key");
     $("btnChatSel").onclick = () => batchRun(testChat, "测通话");
     $("btnDeleteSel").onclick = () => deleteSelected();
-    $("btnTestLive").onclick = () => testSelectedToLive();
     if ($("q")) $("q").addEventListener("input", () => renderList());
     if ($("filterEn")) $("filterEn").onchange = () => renderList();
     if ($("chkAll")) {

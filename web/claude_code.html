@@ -51,6 +51,14 @@
     .main-row{flex:1;min-height:0;display:flex;gap:10px}
     .main{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18)}
     .log-panel{flex:0 0 380px;min-width:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+    .params{padding:8px 10px;border-bottom:1px solid var(--border);background:var(--panel-2);flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
+    .params .phd{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.3px;margin-bottom:1px}
+    .params .prow{display:flex;gap:6px;align-items:center}
+    .params label{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);flex:1;min-width:0}
+    .params input[type="number"]{width:46px;padding:3px 5px;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--text);font:11px var(--mono)}
+    .params .pinp{width:100%;padding:4px 7px;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--text);font:11px var(--mono)}
+    .params .pinp:focus{border-color:rgba(91,140,255,.55);outline:none}
+    .params input[type="checkbox"]{margin:0;width:13px;height:13px;accent-color:var(--accent)}
     .log-hd{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);gap:8px;flex:0 0 auto;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent)}
     .log-hd .ttl{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);font-size:13px}
     .log-hd .ttl .ld{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(34,197,94,.6),0 0 0 3px rgba(34,197,94,.15);animation:logpulse 2.4s infinite}
@@ -58,26 +66,27 @@
     .log-body{flex:1;overflow:auto;padding:8px 10px;font:12px/1.6 var(--mono);background:#000}
     .log-line{display:flex;align-items:flex-start;gap:6px;padding:5px 8px;border-radius:7px;margin-bottom:3px;border-left:3px solid transparent;transition:background .12s}
     .log-line:hover{background:rgba(255,255,255,.035)}
-    .log-line .ts{color:var(--muted);opacity:.45;font-size:10px;flex:0 0 auto;padding-top:1px;font-variant-numeric:tabular-nums}
-    .log-line .tag{flex:0 0 auto;display:inline-block;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.3px;background:var(--panel-2);color:var(--muted);border:1px solid var(--border);min-width:34px;text-align:center}
+    .log-line .ts{color:#71717a;font-size:10px;flex:0 0 auto;padding-top:1px;font-variant-numeric:tabular-nums}
+    .log-line .tag{flex:0 0 auto;display:inline-block;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.3px;background:rgba(255,255,255,.08);color:#cbd5e1;border:1px solid rgba(255,255,255,.12);min-width:34px;text-align:center}
     .log-line .ic{flex:0 0 auto;font-weight:900;font-size:13px;width:13px;text-align:center;line-height:1.4}
-    .log-line .txt{flex:1;min-width:0;word-break:break-word;color:var(--text)}
-    .log-line[data-tag="可达"] .tag{color:#7dd3fc;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.3)}
-    .log-line[data-tag="key"] .tag{color:#c4b5fd;background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.3)}
-    .log-line[data-tag="通话"] .tag{color:#6ee7b7;background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3)}
-    .log-line[data-tag="删除"] .tag{color:#fda4af;background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.3)}
-    .log-line[data-tag="批量"] .tag,.log-line[data-tag="完成"] .tag{color:#cbd5e1;background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3)}
-    .log-line.l-pass{border-left-color:var(--ok)}
-    .log-line.l-pass .ic{color:var(--ok)}
-    .log-line.l-pass .txt{color:#bbf7d0}
-    .log-line.l-fail{border-left-color:var(--fail);background:rgba(239,68,68,.05)}
-    .log-line.l-fail .ic{color:var(--fail)}
-    .log-line.l-fail .txt{color:#fecaca}
-    .log-line.l-run{border-left-color:var(--warn)}
-    .log-line.l-run .ic{color:var(--warn)}
+    .log-line .txt{flex:1;min-width:0;word-break:break-word;color:#e5e7eb}
+    .log-line[data-tag="可达"] .tag{color:#7dd3fc;background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.45)}
+    .log-line[data-tag="key"] .tag{color:#c4b5fd;background:rgba(139,92,246,.22);border-color:rgba(139,92,246,.45)}
+    .log-line[data-tag="通话"] .tag{color:#6ee7b7;background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.45)}
+    .log-line[data-tag="删除"] .tag{color:#fda4af;background:rgba(244,63,94,.2);border-color:rgba(244,63,94,.45)}
+    .log-line[data-tag="批量"] .tag,.log-line[data-tag="完成"] .tag{color:#e2e8f0;background:rgba(148,163,184,.2);border-color:rgba(148,163,184,.45)}
+    .log-line.l-pass{border-left-color:#22c55e}
+    .log-line.l-pass .ic{color:#4ade80}
+    .log-line.l-pass .txt{color:#86efac}
+    .log-line.l-fail{border-left-color:#ef4444;background:rgba(239,68,68,.1)}
+    .log-line.l-fail .ic{color:#f87171}
+    .log-line.l-fail .txt{color:#fca5a5}
+    .log-line.l-run{border-left-color:#f59e0b}
+    .log-line.l-run .ic{color:#fbbf24}
     .log-line.l-run .txt{color:#fde68a}
-    .log-line.l-info{border-left-color:rgba(148,163,184,.4)}
-    .log-line.l-info .ic{color:var(--muted)}
+    .log-line.l-info{border-left-color:#6b7280}
+    .log-line.l-info .ic{color:#9ca3af}
+    .log-line.l-info .txt{color:#d1d5db}
     .log-empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:12px;font-family:var(--sans);line-height:1.6}
     .log-empty::before{content:"";display:block;width:38px;height:38px;margin:0 auto 12px;border:2px dashed var(--border);border-radius:50%;opacity:.5}
     @media(max-width:980px){.main-row{flex-direction:column}.log-panel{flex:0 0 240px}.log-panel .log-body{min-height:160px}}
@@ -129,12 +138,10 @@
 
     <div class="bar">
       <button class="btn" id="btnRefresh" type="button">刷新列表</button>
-      <button class="btn ok" id="btnEnableSel" type="button">设勾选为当前</button>
       <button class="btn g" id="btnReachSel" type="button">测可达(勾选)</button>
       <button class="btn g" id="btnKeySel" type="button">测 Key(勾选)</button>
       <button class="btn" id="btnChatSel" type="button">测通话(勾选)</button>
       <button class="btn d" id="btnDeleteSel" type="button">删除勾选</button>
-      <button class="btn g" id="btnTestLive" type="button">去测活台</button>
       <span class="status" id="actionStatus">就绪 · 三测：可达 / Key / 通话（JSON模型+类型，通一个即成功）</span>
     </div>
 
@@ -169,6 +176,19 @@
         <div class="list" id="list"><div class="empty">加载中…</div></div>
       </div>
       <aside class="log-panel">
+        <div class="params">
+          <div class="phd">测试参数</div>
+          <div class="prow">
+            <label>超时<input id="pTimeout" type="number" min="5" max="60" value="12" /></label>
+            <label>模型数<input id="pMaxModels" type="number" min="1" max="12" value="4" /></label>
+          </div>
+          <input id="pPrompt" value="ping" placeholder="提示词" class="pinp" />
+          <input id="pModel" placeholder="模型（空=自动）" class="pinp" />
+          <div class="prow">
+            <label><input type="checkbox" id="pDoModels" checked /> 拉模型</label>
+            <label><input type="checkbox" id="pDoChat" checked /> 对话</label>
+          </div>
+        </div>
         <div class="log-hd">
           <span class="ttl"><span class="ld"></span>测试日志</span>
           <button class="btn g sm" id="btnClearLog" type="button">清空</button>
